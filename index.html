@@ -390,6 +390,11 @@
                             <span id="trashCountBadge" class="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-black">0</span>
                         </button>
 
+                        <button id="btnProfessionTeachersManager" onclick="openProfessionTeachersModal()"
+                            class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-extrabold border border-emerald-400/40 transition flex items-center gap-1.5">
+                            <span>👷</span><span>إدارة معلمي الورشات</span>
+                        </button>
+
                         <button id="btnUsersManager" onclick="openUsersModal()"
                             class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold shadow transition flex items-center gap-1.5">
                             <span>👥</span>
@@ -580,6 +585,10 @@
                     <div class="flex flex-wrap items-center gap-2">
                         <button id="btnToggleWsStatus" onclick="toggleCurrentWorkshopStatus()"
                             class="no-grayscale-btn px-3.5 py-2 rounded-xl text-xs font-black shadow transition flex items-center gap-1.5">
+                        </button>
+
+                        <button id="btnProfessionLedger" onclick="openProfessionLedger()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow transition flex items-center gap-1.5">
+                            <span>🧾</span><span>كيّال المعلمين</span>
                         </button>
 
                         <button id="btnManageCategories" onclick="openCategoriesModal()"
@@ -916,6 +925,36 @@
         </div>
     </div>
 
+    <div id="professionTeachersModal" class="hidden fixed inset-0 z-[65] modal-backdrop flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl w-full max-w-2xl shadow-2xl overflow-hidden my-auto">
+            <div class="bg-gradient-to-l from-emerald-950 to-slate-900 px-5 py-4 text-white flex items-center justify-between gap-3">
+                <div><h3 class="text-base sm:text-lg font-black">👷 معلمي الورشات</h3><p class="text-[11px] font-bold text-emerald-100">قائمة موحّدة لجميع الورشات</p></div>
+                <button type="button" onclick="closeModal('professionTeachersModal')" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center font-black">✕</button>
+            </div>
+            <div class="p-4 sm:p-5 space-y-3 max-h-[78vh] overflow-y-auto">
+                <div class="flex flex-wrap items-center justify-between gap-2"><p class="text-xs font-bold text-slate-500">تظهر تحت كل معلم الورشات التي سُجلت له فيها دفعات.</p>
+                    <div class="flex flex-wrap gap-2"><button type="button" onclick="requestDeleteAllProfessionTeachers()" class="px-3 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-black shadow">🗑️ حذف جميع المعلمين</button><button type="button" onclick="addExternalProfessionLedgerFromManager()" class="px-3 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-black">＋ معلم خارجي</button><button type="button" onclick="quickAddProfessionCategoryFromModal()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black">＋ إضافة</button></div>
+                </div>
+                <div id="professionTeachersList" class="space-y-2"></div><div class="pt-3 border-t-2 border-slate-300"><h4 class="font-black text-sm text-indigo-900 mb-2">معلمون خارجيون (غير مرتبطين بأي ورشة)</h4><div id="externalProfessionTeachersList" class="space-y-2"></div></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="externalProfessionActionsModal" class="hidden fixed inset-0 z-[75] modal-backdrop flex items-center justify-center p-3 sm:p-4">
+        <div class="w-full max-w-md rounded-3xl overflow-hidden bg-white shadow-2xl border border-indigo-100">
+            <div class="bg-gradient-to-l from-indigo-800 via-violet-800 to-slate-900 px-5 py-4 text-white flex items-center justify-between gap-3">
+                <div><h3 class="font-black text-lg">إدارة المعلم الخارجي</h3><p id="externalProfessionActionsName" class="text-xs text-indigo-100 mt-1"></p></div>
+                <button type="button" onclick="closeModal('externalProfessionActionsModal')" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 font-black">✕</button>
+            </div>
+            <div class="p-4 grid grid-cols-2 gap-3">
+                <button type="button" onclick="runExternalProfessionAction('item')" class="rounded-2xl p-4 text-white text-sm font-black bg-gradient-to-br from-emerald-600 to-teal-700 shadow-md">＋ إضافة بند</button>
+                <button type="button" onclick="runExternalProfessionAction('payment')" class="rounded-2xl p-4 text-white text-sm font-black bg-gradient-to-br from-blue-600 to-indigo-700 shadow-md">＋ إضافة دفعة</button>
+                <button type="button" onclick="runExternalProfessionAction('edit')" class="rounded-2xl p-4 text-white text-sm font-black bg-gradient-to-br from-amber-500 to-orange-600 shadow-md">✎ تعديل / حذف بند</button>
+                <button type="button" onclick="runExternalProfessionAction('print')" class="rounded-2xl p-4 text-white text-sm font-black bg-gradient-to-br from-violet-600 to-fuchsia-700 shadow-md">▣ طباعة كشف</button>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL: TRASH BIN (30-DAY CLOUD RETENTION - MOBILE OPTIMIZED) -->
     <div id="trashModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
         <div class="bg-white rounded-3xl max-w-3xl w-full shadow-2xl border-2 border-rose-200 overflow-hidden my-auto text-slate-800">
@@ -1091,9 +1130,22 @@
                         </select>
                         <button type="button" onclick="quickAddCategoryFromModal()"
                             class="px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black shrink-0 shadow-sm transition">
-                            + جديد
+                            + إضافة
                         </button>
                     </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-extrabold text-slate-700 mb-1">معلم المهنة (تصنيف مشترك بين الورشات)</label>
+                    <div class="flex items-center gap-2">
+                        <select id="txProfessionCategorySelect"
+                            class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border-2 border-slate-300 focus:border-emerald-600 focus:outline-none text-sm font-black bg-slate-50">
+                            <option value="">بدون ربط بمعلم</option>
+                        </select>
+                        <button type="button" onclick="quickAddProfessionCategoryFromModal()"
+                            class="px-3 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black shrink-0 shadow-sm transition">+ إضافة</button>
+                    </div>
+                    <p class="text-[10px] font-semibold text-slate-500 mt-1">هذا التصنيف موحّد بين جميع الورشات، ولا يغيّر تصنيف البند الحالي.</p>
                 </div>
 
                 <div>
@@ -1540,6 +1592,10 @@
                                         <input type="checkbox" id="permManageCats" checked class="w-4 h-4 accent-purple-600">
                                         <span>إدارة تصنيفات الورشة</span>
                                     </label>
+                                    <label class="flex items-center gap-2 cursor-pointer bg-emerald-50 p-1.5 rounded-lg border border-emerald-200">
+                                        <input type="checkbox" id="permManageProfessionCats" class="w-4 h-4 accent-emerald-600">
+                                        <span class="text-emerald-950">إضافة وتعديل تصنيفات معلمي المهن المشتركة</span>
+                                    </label>
                                 </div>
                             </div>
 
@@ -1716,7 +1772,9 @@
             },
             subUsers: [],
             workshops: [],
-            deletedWorkshops: []
+            deletedWorkshops: [],
+            professionCategories: [],
+            externalProfessionLedgers: []
         };
 
         let draftCompanyLogo = '';
@@ -2159,6 +2217,7 @@
                     amount: Number(tx.amount) || 0,
                     currency: tx.currency === 'SYP' ? 'SYP' : 'USD',
                     category: tx.category || 'عام',
+                    professionCategory: typeof tx.professionCategory === 'string' ? tx.professionCategory : '',
                     date: tx.date || todayISO(),
                     description: tx.description || tx.desc || 'بدون وصف',
                     photos: Array.isArray(tx.photos) ? tx.photos.slice(0, 2) : [],
@@ -2176,6 +2235,7 @@
                 order: typeof ws.order === 'number' ? ws.order : index,
                 categories: safeCategories,
                 transactions: safeTxs,
+                professionLedgers: Array.isArray(ws.professionLedgers) ? ws.professionLedgers : [],
                 createdAt: ws.createdAt || Date.now()
             };
 
@@ -2212,7 +2272,8 @@
                 printExport: true,
                 useOwnPrintInfo: true,
                 editOwnProfile: true,
-                manageCats: true
+                manageCats: true,
+                manageProfessionCats: true
             };
         }
 
@@ -2273,7 +2334,8 @@
                             printExport: p.printExport !== false && p.print !== false,
                             useOwnPrintInfo: !!p.useOwnPrintInfo,
                             editOwnProfile: !!p.editOwnProfile,
-                            manageCats: p.manageCats !== false
+                            manageCats: p.manageCats !== false,
+                            manageProfessionCats: !!p.manageProfessionCats
                         }
                     };
                 });
@@ -2293,6 +2355,14 @@
 
             const { validItems: validDeletedWorkshops } = purgeExpiredTrashItems(rawDeleted);
 
+            const rawProfessionCategories = Array.isArray(raw?.professionCategories)
+                ? raw.professionCategories
+                : (Array.isArray(appState.professionCategories) ? appState.professionCategories : []);
+            const professionCategories = [...new Set(rawProfessionCategories
+                .filter(v => typeof v === 'string')
+                .map(v => v.trim())
+                .filter(Boolean))];
+
             return {
                 admin: {
                     username: adminUsername,
@@ -2304,7 +2374,9 @@
                 },
                 subUsers: subUsersArr,
                 workshops: workshopsArr,
-                deletedWorkshops: validDeletedWorkshops
+                deletedWorkshops: validDeletedWorkshops,
+                professionCategories,
+                externalProfessionLedgers: Array.isArray(raw?.externalProfessionLedgers) ? raw.externalProfessionLedgers.filter(x => x && typeof x.name === 'string').map(x => ({name:x.name.trim(), items:Array.isArray(x.items)?x.items:[], payments:Array.isArray(x.payments)?x.payments:[]})) : []
             };
         }
 
@@ -2602,6 +2674,8 @@
                         companyLogo: String(appState.admin.companyLogo || '').trim()
                     },
                     subUsers: appState.subUsers,
+                    professionCategories: Array.isArray(appState.professionCategories) ? appState.professionCategories : [],
+                    externalProfessionLedgers: Array.isArray(appState.externalProfessionLedgers) ? appState.externalProfessionLedgers : [],
                     workshops: appState.workshops.map((w, idx) => ({
                         id: w.id,
                         name: w.name,
@@ -2610,6 +2684,7 @@
                         active: w.active !== false,
                         order: idx,
                         categories: w.categories || ['عام'],
+                        professionLedgers: Array.isArray(w.professionLedgers) ? w.professionLedgers : [],
                         transactions: keepTxsInMaster ? stripWorkshopPhotos(w).transactions : []
                     })),
                     deletedWorkshops: appState.deletedWorkshops.map((w, idx) => ({
@@ -2620,6 +2695,7 @@
                         active: w.active !== false,
                         order: idx,
                         categories: w.categories || ['عام'],
+                        professionLedgers: Array.isArray(w.professionLedgers) ? w.professionLedgers : [],
                         deletedAt: w.deletedAt || Date.now(),
                         deletedBy: w.deletedBy || '',
                         transactions: keepTxsInMaster ? stripWorkshopPhotos(w).transactions : []
@@ -3091,6 +3167,8 @@
             document.getElementById('btnToggleReorderWs').classList.toggle('hidden', !isAnyManager);
             document.getElementById('txActionButtonsBar').classList.toggle('hidden', !perms.addEditTx);
             document.getElementById('btnManageCategories').classList.toggle('hidden', !perms.manageCats);
+            const professionManagerBtn = document.getElementById('btnProfessionTeachersManager');
+            if (professionManagerBtn) professionManagerBtn.classList.toggle('hidden', !(currentUser.role === 'admin' || currentUser.role === 'manager' || perms.manageProfessionCats));
             document.getElementById('btnEditWsInfo').classList.toggle('hidden', !perms.editWs);
             document.getElementById('btnToggleWsStatus').classList.toggle('hidden', !perms.toggleWs);
             document.getElementById('exportPrintGroup').classList.toggle('hidden', !perms.printExport);
@@ -3609,6 +3687,51 @@
 
             const targetIdOrIdx = document.getElementById('pendingActionWsId').value;
             closeModal('ownerAuthStatusModal');
+
+            if (actionType === 'deleteProfessionCategory') {
+                if (!canManageProfessionCategories()) return;
+                const idx = parseInt(targetIdOrIdx, 10);
+                const deletedName = appState.professionCategories[idx];
+                if (!deletedName) return;
+                appState.workshops.forEach(ws => (ws.transactions || []).forEach(tx => { if (tx.professionCategory === deletedName) tx.professionCategory = ''; }));
+                appState.professionCategories.splice(idx, 1);
+                populateProfessionCategorySelect('');
+                const saved = await saveToCloud();
+                renderProfessionTeachersList();
+                refreshAllViewsAfterSync();
+                showToast(saved ? `تم حذف "${deletedName}" وفك ارتباطه بالحركات` : 'تعذّر تأكيد الحفظ السحابي', saved ? '✅' : '⚠️');
+                return;
+            }
+
+            if (actionType === 'deleteAllProfessionTeachers') {
+                if (!canManageProfessionCategories()) return;
+                const oldCategories = [...(appState.professionCategories || [])];
+                const oldExternal = [...(appState.externalProfessionLedgers || [])];
+                const oldWorkshopLedgers = appState.workshops.map(ws => ({ ws, ledgers: Array.isArray(ws.professionLedgers) ? ws.professionLedgers : [] }));
+                const oldDeletedLedgers = (appState.deletedWorkshops || []).map(ws => ({ ws, ledgers: Array.isArray(ws.professionLedgers) ? ws.professionLedgers : [] }));
+                appState.professionCategories = [];
+                appState.externalProfessionLedgers = [];
+                appState.workshops.forEach(ws => {
+                    (ws.transactions || []).forEach(tx => { if (tx.professionCategory) tx.professionCategory = ''; });
+                    ws.professionLedgers = [];
+                });
+                (appState.deletedWorkshops || []).forEach(ws => { ws.professionLedgers = []; });
+                const saved = await saveToCloud();
+                if (!saved) {
+                    appState.professionCategories = oldCategories;
+                    appState.externalProfessionLedgers = oldExternal;
+                    oldWorkshopLedgers.forEach(x => { x.ws.professionLedgers = x.ledgers; });
+                    oldDeletedLedgers.forEach(x => { x.ws.professionLedgers = x.ledgers; });
+                    showToast('تعذّر الحفظ السحابي؛ تمت إعادة البيانات كما كانت', '⚠️');
+                    renderProfessionTeachersList();
+                    return;
+                }
+                populateProfessionCategorySelect('');
+                renderProfessionTeachersList();
+                refreshAllViewsAfterSync();
+                showToast('تم حذف جميع معلمي الورشات والخارجيين وسجلات كيّالهم', '🗑️');
+                return;
+            }
 
             if (actionType === 'deleteSubUser') {
                 const idx = parseInt(targetIdOrIdx, 10);
@@ -4357,9 +4480,198 @@
             const sel = document.getElementById('txCategorySelect');
             sel.innerHTML = ws.categories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
             sel.value = ws.categories.includes(selectedCat) ? selectedCat : 'عام';
+            populateProfessionCategorySelect('');
         }
 
-        // ==================== 11. TRANSACTIONS TABLE: EXCHANGE FILTER LOCK & SORTING ====================
+        function populateProfessionCategorySelect(selectedCategory = '') {
+            const sel = document.getElementById('txProfessionCategorySelect');
+            if (!sel) return;
+            const addBtn = document.querySelector('#txModal button[onclick="quickAddProfessionCategoryFromModal()"]');
+            if (addBtn) addBtn.classList.toggle('hidden', !canManageProfessionCategories());
+            const categories = Array.isArray(appState.professionCategories) ? appState.professionCategories : [];
+            sel.innerHTML = '<option value="">بدون ربط بمعلم</option>' + categories
+                .map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+            sel.value = categories.includes(selectedCategory) ? selectedCategory : '';
+        }
+
+        function requestDeleteAllProfessionTeachers() {
+            if (!canManageProfessionCategories()) { showToast('ليس لديك صلاحية حذف معلمي المهن', '🔒'); return; }
+            const regularCount = (appState.professionCategories || []).length;
+            const externalCount = (appState.externalProfessionLedgers || []).length;
+            const ledgerCount = (appState.workshops || []).reduce((n, ws) => n + (Array.isArray(ws.professionLedgers) ? ws.professionLedgers.length : 0), 0);
+            if (!regularCount && !externalCount && !ledgerCount) { showToast('لا يوجد معلمون لحذفهم', 'ℹ️'); return; }
+            document.getElementById('pendingActionWsId').value = 'all';
+            document.getElementById('pendingActionType').value = 'deleteAllProfessionTeachers';
+            document.getElementById('ownerAuthModalTitle').textContent = '🔐 تأكيد حذف جميع المعلمين';
+            document.getElementById('ownerAuthPasswordInput').value = '';
+            document.getElementById('ownerAuthStatusMessage').textContent = `سيتم حذف ${regularCount} معلم ورشات و${externalCount} معلم خارجي، مع جميع سجلات الكيّال والبنود والدفعات المرتبطة بهم وفك تصنيفهم من الحركات. لا يمكن التراجع عن ذلك. أدخل كلمة مرور حسابك الحالي (${currentUser.username}) للمتابعة:`;
+            const confirmBtn = document.getElementById('btnConfirmOwnerStatus');
+            confirmBtn.textContent = '🗑️ تأكيد حذف الجميع';
+            confirmBtn.className = 'flex-1 py-2.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-black text-xs shadow';
+            openModal('ownerAuthStatusModal');
+            setTimeout(() => document.getElementById('ownerAuthPasswordInput').focus(), 100);
+        }
+
+        async function quickAddProfessionCategoryFromModal() {
+            const name = prompt('أدخل اسم تصنيف معلم المهنة (مثلاً: معلم الكهرباء):');
+            if (!name || !name.trim()) return;
+            const clean = name.trim();
+            if (!Array.isArray(appState.professionCategories)) appState.professionCategories = [];
+            if (!appState.professionCategories.includes(clean)) appState.professionCategories.push(clean);
+            populateProfessionCategorySelect(clean);
+            const saved = await saveToCloud();
+            showToast(saved ? `تمت إضافة تصنيف "${clean}" وحفظه بالسحابة` : 'تعذّر تأكيد حفظ التصنيف بالسحابة', saved ? '✅' : '⚠️');
+        }
+
+        async function renameExternalProfessionLedger(i){const x=(appState.externalProfessionLedgers||[])[i];if(!x)return;const n=(prompt('الاسم الجديد:',x.name)||'').trim();if(!n)return;x.name=n;await saveToCloud();renderProfessionTeachersList();}
+        async function addExternalProfessionLedgerFromManager() {
+            if (!canManageProfessionCategories()) { showToast('ليس لديك صلاحية إدارة معلمي المهن', '🔒'); return; }
+            const name = (prompt('اسم المعلم الخارجي:') || '').trim(); if (!name) return;
+            if (!Array.isArray(appState.externalProfessionLedgers)) appState.externalProfessionLedgers = [];
+            if (appState.externalProfessionLedgers.some(x => x.name.toLowerCase() === name.toLowerCase())) { showToast('هذا المعلم الخارجي موجود مسبقاً', '⚠️'); return; }
+            appState.externalProfessionLedgers.push({name, items:[], payments:[]});
+            const saved = await saveToCloud(); renderProfessionTeachersList();
+            showToast(saved ? 'تمت إضافة المعلم الخارجي وحفظه بالسحابة' : 'تعذّر تأكيد الحفظ السحابي', saved ? '✅' : '⚠️');
+        }
+        let activeExternalProfessionIndex = -1;
+        let plExternalMode = false;
+        function openExternalProfessionLedger(index) {
+            const x=(appState.externalProfessionLedgers||[])[index]; if(!x)return;
+            activeExternalProfessionIndex=index; plExternalMode=true;
+            document.getElementById('plWorkshopName').textContent='معلم خارجي — سجل مستقل';
+            const sel=document.getElementById('plTeacher');
+            sel.innerHTML=`<option value="${escapeHtml(x.name)}">${escapeHtml(x.name)}</option>`;
+            sel.value=x.name;
+            sel.disabled=true;
+            const importBtn=document.querySelector('#professionLedgerModal button[onclick="importWorkshopProfessionPayments()"]');
+            if(importBtn) importBtn.classList.add('hidden');
+            const label=sel.closest('label'); if(label) label.classList.add('hidden');
+            openModal('professionLedgerModal'); renderProfessionLedger();
+        }
+        function runExternalProfessionAction(action) {
+            const map={item:'addProfessionLedgerItem',payment:'addProfessionLedgerPayment',edit:'editExternalLedgerItems',print:'printProfessionLedger'};
+            closeModal('externalProfessionActionsModal');
+            if(action==='item') addProfessionLedgerItem();
+            else if(action==='payment') addProfessionLedgerPayment();
+            else if(action==='edit') editExternalLedgerItems();
+            else if(action==='print') printProfessionLedger();
+        }
+        function editExternalLedgerItems(){
+            const x=(appState.externalProfessionLedgers||[])[activeExternalProfessionIndex]; if(!x)return;
+            if(!x.items.length){showToast('لا توجد بنود');return;}
+            const i=Number(prompt('رقم البند المراد تعديله أو حذفه:\n'+x.items.map((v,j)=>`${j+1}- ${v.name}`).join('\n')))-1;
+            if(!x.items[i])return;
+            const op=prompt('اكتب T للتعديل أو D للحذف','T');
+            if(op?.toUpperCase()==='D'){if(confirm('حذف البند؟'))x.items.splice(i,1);}
+            else if(op?.toUpperCase()==='T'){const v=x.items[i];v.name=prompt('اسم البند:',v.name)||v.name;v.qty=Number(prompt('الكمية:',v.qty))||v.qty;v.price=Number(prompt('السعر:',v.price));v.notes=prompt('ملاحظات:',v.notes||'')||'';}
+            saveToCloud().then(()=>{renderProfessionTeachersList();renderProfessionLedger();});
+        }
+        async function plSave(ws){ if(plExternalMode) return await saveToCloud(); return await saveToCloud(ws?.id); }
+        async function deleteExternalProfessionLedger(index) {
+            if(!canManageProfessionCategories()){showToast('ليس لديك صلاحية حذف المعلمين الخارجيين','🔒');return;}
+            const x=(appState.externalProfessionLedgers||[])[index];if(!x)return;
+            if(!confirm(`حذف المعلم الخارجي «${x.name}» مع جميع بنوده ودفعاته؟ لا يمكن التراجع عن الحذف.`))return;
+            appState.externalProfessionLedgers.splice(index,1);
+            const saved=await saveToCloud();renderProfessionTeachersList();
+            showToast(saved?'تم حذف المعلم الخارجي':'تعذّر تأكيد الحذف السحابي',saved?'✅':'⚠️');
+        }
+        function printExternalProfessionLedger(x) {
+            const idx=(appState.externalProfessionLedgers||[]).indexOf(x);
+            if(idx>=0) openExternalProfessionLedger(idx);
+            printProfessionLedger();
+        }
+
+        function canManageProfessionCategories() {
+            if (!currentUser) return false;
+            return currentUser.role === 'admin' || currentUser.role === 'manager' || !!currentUser.permissions?.manageProfessionCats;
+        }
+
+        function openProfessionTeachersModal() {
+            if (!currentUser) return;
+            renderProfessionTeachersList();
+            openModal('professionTeachersModal');
+        }
+
+        function renderProfessionTeachersList() {
+            const container = document.getElementById('professionTeachersList');
+            if (!container) return;
+            const categories = Array.isArray(appState.professionCategories) ? appState.professionCategories : [];
+            const canEdit = canManageProfessionCategories();
+            container.innerHTML = categories.length ? categories.map((name, index) => {
+                const visibleWorkshops = (currentUser.role === 'admin' || currentUser.role === 'manager') ? appState.workshops : getAccessibleWorkshops();
+                const paidWorkshops = visibleWorkshops.filter(ws => (ws.transactions || []).some(tx =>
+                    tx.professionCategory === name && ['expense', 'payment', 'out'].includes(tx.type)
+                ));
+                const workshopNames = paidWorkshops.length
+                    ? paidWorkshops.map(ws => escapeHtml(ws.name)).join('، ')
+                    : 'لم تُسجل له دفعات في أي ورشة بعد';
+                return `<div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50 flex items-start justify-between gap-3">
+                    <div class="min-w-0 flex-1"><div class="font-black text-slate-900 text-sm">${escapeHtml(name)}</div>
+                    <div class="text-[11px] text-slate-500 font-semibold mt-1 leading-relaxed">الورشات: ${workshopNames}</div></div>
+                    ${canEdit ? `<div class="flex items-center gap-1.5 shrink-0"><button type="button" onclick="editProfessionCategory(${index})" class="px-2.5 py-2 rounded-lg bg-indigo-100 text-indigo-800 text-[11px] font-black">تعديل</button><button type="button" onclick="requestDeleteProfessionCategory(${index})" class="px-2.5 py-2 rounded-lg bg-rose-100 text-rose-700 text-[11px] font-black">حذف</button></div>` : ''}
+                </div>`;
+            }).join('') : '<div class="text-center p-8 rounded-2xl border-2 border-dashed border-slate-200 text-slate-500 text-sm font-bold">لا يوجد معلمون مضافون حالياً</div>';
+            const externalBox = document.getElementById('externalProfessionTeachersList');
+            if (externalBox) { const ext=Array.isArray(appState.externalProfessionLedgers)?appState.externalProfessionLedgers:[]; externalBox.innerHTML=ext.length?ext.map((x,i)=>`<div class="p-3.5 rounded-2xl border border-violet-200 bg-gradient-to-l from-violet-50 via-indigo-50 to-white shadow-sm flex flex-wrap items-center justify-between gap-2"><div class="min-w-0 flex-1"><div class="font-black text-slate-900 text-sm">${escapeHtml(x.name)} <span class="inline-flex px-2 py-0.5 rounded-full bg-violet-200 text-violet-900 text-[10px] font-black">خارجي</span></div><div class="text-[11px] text-slate-500 mt-1">${(x.items||[]).length} بند · ${(x.payments||[]).length} دفعة</div></div><div class="flex flex-wrap gap-1.5"><button type="button" onclick="openExternalProfessionLedger(${i})" class="px-3 py-2 rounded-xl bg-gradient-to-l from-indigo-700 to-violet-700 text-white text-xs font-black shadow">إدارة / طباعة</button><button type="button" onclick="renameExternalProfessionLedger(${i})" class="px-2.5 py-2 rounded-xl bg-amber-100 text-amber-900 text-xs font-black">تعديل الاسم</button><button type="button" onclick="deleteExternalProfessionLedger(${i})" class="px-2.5 py-2 rounded-xl bg-rose-100 text-rose-800 text-xs font-black">حذف</button></div></div>`).join(''):'<p class="text-xs text-slate-500">لا يوجد معلمون خارجيون</p>'; }
+            const addBtn = document.querySelector('#professionTeachersModal button[onclick="quickAddProfessionCategoryFromModal()"]');
+            if (addBtn) addBtn.classList.toggle('hidden', !canEdit);
+            const extAddBtn = document.querySelector('#professionTeachersModal button[onclick="addExternalProfessionLedgerFromManager()"]');
+            if (extAddBtn) extAddBtn.classList.toggle('hidden', !canEdit);
+            const deleteAllBtn = document.querySelector('#professionTeachersModal button[onclick="requestDeleteAllProfessionTeachers()"]');
+            if (deleteAllBtn) deleteAllBtn.classList.toggle('hidden', !canEdit);
+        }
+
+        async function quickAddProfessionCategoryFromModal() {
+            if (!canManageProfessionCategories()) { showToast('ليس لديك صلاحية إضافة معلمي المهن', '🔒'); return; }
+            const name = prompt('أدخل اسم معلم المهنة (مثلاً: معلم الكهرباء):');
+            if (!name || !name.trim()) return;
+            const clean = name.trim();
+            if (!Array.isArray(appState.professionCategories)) appState.professionCategories = [];
+            if (appState.professionCategories.some(x => x.toLowerCase() === clean.toLowerCase())) {
+                showToast('هذا الاسم موجود مسبقاً.', '⚠️'); return;
+            }
+            appState.professionCategories.push(clean);
+            populateProfessionCategorySelect(clean);
+            const saved = await saveToCloud();
+            renderProfessionTeachersList();
+            showToast(saved ? `تمت إضافة "${clean}" وحفظه بالسحابة` : 'تعذّر تأكيد الحفظ السحابي', saved ? '✅' : '⚠️');
+        }
+
+        async function editProfessionCategory(index) {
+            if (!canManageProfessionCategories()) { showToast('ليس لديك صلاحية تعديل تصنيفات معلمي المهن', '🔒'); return; }
+            const oldName = appState.professionCategories[index];
+            if (!oldName) return;
+            const newName = prompt('اكتب الاسم الجديد للمعلم:', oldName);
+            if (!newName || !newName.trim()) return;
+            const clean = newName.trim();
+            if (clean !== oldName && appState.professionCategories.some(x => x.toLowerCase() === clean.toLowerCase())) {
+                showToast('هذا الاسم موجود مسبقاً.', '⚠️'); return;
+            }
+            appState.professionCategories[index] = clean;
+            appState.workshops.forEach(ws => (ws.transactions || []).forEach(tx => { if (tx.professionCategory === oldName) tx.professionCategory = clean; }));
+            const saved = await saveToCloud();
+            renderProfessionTeachersList();
+            refreshAllViewsAfterSync();
+            showToast(saved ? 'تم تعديل الاسم وتحديث الحركات المرتبطة به' : 'تعذّر تأكيد الحفظ السحابي', saved ? '✅' : '⚠️');
+        }
+
+        function requestDeleteProfessionCategory(index) {
+            if (!canManageProfessionCategories()) { showToast('ليس لديك صلاحية حذف تصنيفات معلمي المهن', '🔒'); return; }
+            const name = appState.professionCategories[index];
+            if (!name) return;
+            document.getElementById('pendingActionWsId').value = String(index);
+            document.getElementById('pendingActionType').value = 'deleteProfessionCategory';
+            document.getElementById('ownerAuthModalTitle').textContent = '🔐 تأكيد حذف معلم المهنة';
+            document.getElementById('ownerAuthPasswordInput').value = '';
+            document.getElementById('ownerAuthStatusMessage').textContent = `لحذف "${name}" وفك ارتباطه من الحركات المسجلة، أدخل كلمة مرور حسابك الحالي (${currentUser.username}):`;
+            const confirmBtn = document.getElementById('btnConfirmOwnerStatus');
+            confirmBtn.textContent = '🗑️ تأكيد حذف المعلم';
+            confirmBtn.className = 'flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs shadow';
+            openModal('ownerAuthStatusModal');
+            setTimeout(() => document.getElementById('ownerAuthPasswordInput').focus(), 100);
+        }
+
+
         function updateExchangeFilterLocks() {
             const ws = getActiveWorkshop();
             const mode = getWorkshopCurrencyMode(ws);
@@ -5075,6 +5387,7 @@
                 document.getElementById('txAmount').value = formatNum(tx.amount);
                 applyCurrencyModeToTxModal(ws, tx.currency);
                 populateTxCategorySelect(tx.category || 'عام');
+                populateProfessionCategorySelect(tx.professionCategory || '');
                 document.getElementById('txDate').value = tx.date;
                 document.getElementById('txDescription').value = tx.description || '';
                 txPendingPhotos = Array.isArray(tx.photos) ? tx.photos.slice(0, 2) : [];
@@ -5088,6 +5401,7 @@
                 document.getElementById('txAmount').value = '';
                 applyCurrencyModeToTxModal(ws, 'USD');
                 populateTxCategorySelect('عام');
+                populateProfessionCategorySelect('');
                 document.getElementById('txDate').value = todayISO();
                 document.getElementById('txDescription').value = '';
             }
@@ -5111,6 +5425,7 @@
             const amount = parseFormattedNum(document.getElementById('txAmount').value);
             const currency = mode === 'USD' ? 'USD' : (mode === 'SYP' ? 'SYP' : document.getElementById('txCurrency').value);
             const category = document.getElementById('txCategorySelect').value || 'عام';
+            const professionCategory = document.getElementById('txProfessionCategorySelect').value || '';
             const date = document.getElementById('txDate').value || todayISO();
             const description = document.getElementById('txDescription').value.trim();
 
@@ -5132,6 +5447,7 @@
                         amount,
                         currency,
                         category,
+                        professionCategory,
                         date,
                         description,
                         photos: txPendingPhotos.slice(0, 2)
@@ -5144,6 +5460,7 @@
                     amount,
                     currency,
                     category,
+                    professionCategory,
                     date,
                     description,
                     photos: txPendingPhotos.slice(0, 2),
@@ -6444,6 +6761,7 @@
             document.getElementById('permUseOwnPrintInfo').checked = false;
             document.getElementById('permEditOwnProfile').checked = false;
             document.getElementById('permManageCats').checked = true;
+            document.getElementById('permManageProfessionCats').checked = false;
             renderSubUserWorkshopsCheckboxes(appState.workshops.map(w => w.id));
         }
 
@@ -6478,6 +6796,7 @@
             document.getElementById('permUseOwnPrintInfo').checked = !!sub.permissions.useOwnPrintInfo;
             document.getElementById('permEditOwnProfile').checked = !!sub.permissions.editOwnProfile;
             document.getElementById('permManageCats').checked = !!sub.permissions.manageCats;
+            document.getElementById('permManageProfessionCats').checked = !!sub.permissions.manageProfessionCats;
             renderSubUserWorkshopsCheckboxes(sub.allowedWorkshops || []);
         }
 
@@ -6524,7 +6843,8 @@
                     printExport: document.getElementById('permPrintExport').checked,
                     useOwnPrintInfo: document.getElementById('permUseOwnPrintInfo').checked,
                     editOwnProfile: document.getElementById('permEditOwnProfile').checked,
-                    manageCats: document.getElementById('permManageCats').checked
+                    manageCats: document.getElementById('permManageCats').checked,
+                    manageProfessionCats: document.getElementById('permManageProfessionCats').checked
                 };
 
             const subObj = {
@@ -6580,7 +6900,8 @@
                         p.printExport ? 'طباعة وتصدير' : null,
                         p.useOwnPrintInfo ? 'الطباعة باسمه وجواله' : 'الطباعة باسم المدير',
                         p.editOwnProfile ? 'تعديل بياناته الشخصية' : null,
-                        p.manageCats ? 'تصنيفات' : null
+                        p.manageCats ? 'تصنيفات الورشة' : null,
+                        p.manageProfessionCats ? 'تصنيفات معلمي المهن' : null
                     ].filter(Boolean);
 
                 const canManageThisRow = !isCoMgr || isRootAdmin;
@@ -6812,5 +7133,82 @@
             await restoreSessionIfAvailable();
         });
     </script>
+
+<style>
+#professionLedgerModal .pl-responsive-table{overflow:hidden}
+#professionLedgerModal .pl-responsive-table table{border-collapse:collapse;table-layout:auto}
+#professionLedgerModal .pl-responsive-table thead th{white-space:nowrap;font-weight:800}
+#professionLedgerModal .pl-responsive-table tbody tr:hover{background:#f8fafc}
+@media(max-width:767px){
+ #professionLedgerModal .pl-responsive-table{padding:8px;background:transparent;border:0;overflow:visible}
+ #professionLedgerModal .pl-responsive-table table{display:block;width:100%;min-width:0}
+ #professionLedgerModal .pl-responsive-table thead{display:none}
+ #professionLedgerModal .pl-responsive-table tbody{display:grid;gap:10px}
+ #professionLedgerModal .pl-responsive-table tbody tr{display:block;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:5px 10px;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+ #professionLedgerModal .pl-responsive-table tbody td{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;width:100%;padding:8px 2px;border:0;border-bottom:1px solid #f1f5f9;text-align:left;overflow-wrap:anywhere;min-width:0}
+ #professionLedgerModal .pl-responsive-table tbody td:last-child{border-bottom:0;justify-content:flex-start;gap:8px}
+ #professionLedgerModal .pl-responsive-table tbody td:before{content:attr(data-label);font-weight:800;color:#64748b;text-align:right;flex:0 0 38%;max-width:38%}
+ #professionLedgerModal .pl-responsive-table tbody td[colspan]:before{content:none}
+ #professionLedgerModal .pl-responsive-table tbody td[colspan]{justify-content:center;text-align:center}
+ #professionLedgerModal .pl-responsive-table tbody td[colspan]{display:block}
+ #professionLedgerModal .pl-responsive-table tbody td:last-child:before{flex-basis:38%}
+ #professionLedgerModal .pl-responsive-table tbody td button{padding:5px 8px;background:#f1f5f9;border-radius:7px}
+ #professionLedgerModal .grid.grid-cols-2{gap:7px}
+ #professionLedgerModal #plTotals>div{padding:9px}
+ #professionLedgerModal #plTotals>div>div:last-child{font-size:14px;overflow-wrap:anywhere}
+}
+</style>
+<div id="professionLedgerModal" class="hidden fixed inset-0 z-[80] modal-backdrop flex items-center justify-center p-2 sm:p-4">
+ <div class="bg-slate-50 rounded-2xl w-full max-w-6xl max-h-[95vh] overflow-y-auto shadow-2xl text-slate-800">
+  <div class="sticky top-0 z-10 bg-slate-900 text-white p-4 flex items-center justify-between gap-3">
+   <div><h3 class="font-black text-lg">🧾 كيّال المعلمين</h3><p id="plWorkshopName" class="text-xs text-slate-300"></p></div>
+   <button onclick="closeModal('professionLedgerModal')" class="rounded-lg bg-white/10 px-3 py-2">✕</button>
+  </div>
+  <div class="p-4 space-y-4">
+   <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+    <label class="text-xs font-bold">المعلم
+     <select id="plTeacher" onchange="renderProfessionLedger()" class="mt-1 w-full rounded-xl border p-3 bg-white"></select>
+
+    </label>
+    <div class="flex items-end gap-2"><button onclick="addProfessionLedgerItem()" class="flex-1 rounded-xl bg-indigo-600 text-white p-3 text-sm font-black">+ إضافة بند</button><button onclick="addProfessionLedgerPayment()" class="flex-1 rounded-xl bg-emerald-700 text-white p-3 text-sm font-black">+ تسجيل دفعة</button></div>
+    <button onclick="importWorkshopProfessionPayments()" class="rounded-xl bg-amber-600 hover:bg-amber-700 text-white p-3 text-sm font-black">⬇ استيراد مدفوعات المبلّط من الورشة</button>
+    <div class="flex items-end gap-2"><button onclick="exportProfessionLedgerExcel()" class="flex-1 rounded-xl bg-sky-700 text-white p-3 text-sm font-black">Excel</button><button onclick="printProfessionLedger()" class="flex-1 rounded-xl bg-slate-800 text-white p-3 text-sm font-black">طباعة PDF</button></div>
+   </div>
+   <div class="grid grid-cols-2 md:grid-cols-4 gap-2" id="plTotals"></div>
+   <div class="pl-responsive-table bg-white rounded-xl border p-2 md:p-0"><table class="w-full text-xs text-right"><thead class="bg-slate-100"><tr><th class="p-2">البند</th><th class="p-2">الكيال</th><th class="p-2">الوحدة</th><th class="p-2">سعر الواحدة</th><th class="p-2">العملة</th><th class="p-2">الإجمالي</th><th class="p-2">ملاحظات</th><th class="p-2">إجراء</th></tr></thead><tbody id="plItemsBody"></tbody></table></div>
+   <div class="pl-responsive-table bg-white rounded-xl border p-2 md:p-0"><table class="w-full text-xs text-right"><thead class="bg-emerald-50"><tr><th class="p-2">التاريخ</th><th class="p-2">الدفعة</th><th class="p-2">العملة</th><th class="p-2">ملاحظات</th><th class="p-2">إجراء</th></tr></thead><tbody id="plPaymentsBody"></tbody></table></div>
+   <p class="text-[11px] text-slate-500">دفتر مستقل للمعلم ضمن هذه الورشة؛ لا يغيّر صندوق الورشة أو حركات المصروفات والإيرادات.</p>
+  </div>
+ </div>
+</div>
+
+
+<script>
+function plCurrent(){if(plExternalMode){const x=(appState.externalProfessionLedgers||[])[activeExternalProfessionIndex];return x?{id:null,name:'معلم خارجي',transactions:[],professionLedgers:[x],_external:x}:null;}const ws=getActiveWorkshop();if(!ws)return null;if(!Array.isArray(ws.professionLedgers))ws.professionLedgers=[];return ws;}
+function plLedger(ws,teacher){if(plExternalMode)return ws?ws._external:null;let l=ws.professionLedgers.find(x=>x.teacher===teacher);if(!l){l={teacher,items:[],payments:[]};ws.professionLedgers.push(l);}return l;}
+function openProfessionLedger(){plExternalMode=false;const sel0=document.getElementById('plTeacher');sel0.disabled=false;const lab0=sel0.closest('label');if(lab0)lab0.classList.remove('hidden');const imp0=document.querySelector('#professionLedgerModal button[onclick=\"importWorkshopProfessionPayments()\"]');if(imp0)imp0.classList.remove('hidden');const ws=plCurrent();if(!ws)return;document.getElementById('plWorkshopName').textContent=ws.name;const s=document.getElementById('plTeacher');const cats=Array.isArray(appState.professionCategories)?appState.professionCategories:[];const local=(ws.professionLedgers||[]).map(x=>x.teacher).filter(Boolean);const names=[...new Set([...cats,...local])];s.innerHTML=names.map(x=>`<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join('');if(!names.length){s.innerHTML='<option value="">أضف معلماً مسجلاً أو خارجياً</option>';}openModal('professionLedgerModal');renderProfessionLedger();}
+async function addExternalProfessionTeacher(){const ws=plCurrent();if(!ws)return;const name=(prompt('اسم المعلم الخارجي أو غير المسجل:')||'').trim();if(!name)return;const s=document.getElementById('plTeacher');const exists=[...s.options].some(o=>o.value.toLowerCase()===name.toLowerCase());if(exists){s.value=[...s.options].find(o=>o.value.toLowerCase()===name.toLowerCase()).value;renderProfessionLedger();return;}plLedger(ws,name);const opt=document.createElement('option');opt.value=name;opt.textContent=name;s.add(opt);s.value=name;await plSave(ws).then(renderProfessionLedger);showToast('تم إنشاء سجل محلي لهذه الورشة فقط؛ الاسم لم يُضف إلى قائمة المعلمين العامة','✅');}
+function plFmt(n,dec=2){return new Intl.NumberFormat('en-US',{minimumFractionDigits:0,maximumFractionDigits:dec}).format(Number(n)||0);}
+function plMoney(n,c){return plFmt(Number(n)||0,c==='SYP'?0:2)+(c==='SYP'?' ل.س':' $');}
+function renderProfessionLedger(){const ws=plCurrent();if(!ws)return;const t=document.getElementById('plTeacher').value;if(!t){document.getElementById('plItemsBody').innerHTML='<tr><td colspan="8" class="p-4 text-center text-slate-400">اختر معلماً أو أضف معلماً خارجياً</td></tr>';document.getElementById('plPaymentsBody').innerHTML='<tr><td colspan="5" class="p-4 text-center text-slate-400">لا توجد دفعات</td></tr>';document.getElementById('plTotals').innerHTML='';return;}const l=plLedger(ws,t);const money=c=>c==='USD'?'دولار':'ليرة';let itemRows='';for(const c of ['USD','SYP']){const arr=l.items.map((x,i)=>({...x,_i:i})).filter(x=>x.currency===c);itemRows+=`<tr class="bg-indigo-50 border-t"><td colspan="8" class="p-2 font-black text-indigo-900">بنود ${money(c)}</td></tr>`;itemRows+=arr.map(x=>`<tr class="border-t"><td data-label="البند" class="p-2 font-bold">${escapeHtml(x.name)}</td><td data-label="الكيال" class="p-2">${plFmt(x.qty)}</td><td data-label="الوحدة" class="p-2">${escapeHtml(x.unit)}</td><td data-label="سعر الواحدة" class="p-2">${plMoney(x.price,c)}</td><td data-label="العملة" class="p-2">${money(c)}</td><td data-label="الإجمالي" class="p-2 font-black">${plMoney(x.qty*x.price,c)}</td><td data-label="ملاحظات" class="p-2">${escapeHtml(x.notes||'—')}</td><td data-label="إجراء" class="p-2"><button onclick="editProfessionLedgerItem(${x._i})" class="text-indigo-700 font-bold ml-2">تعديل</button> <button onclick="deleteProfessionLedgerItem(${x._i})" class="text-rose-700 font-bold">حذف</button></td></tr>`).join('')||`<tr><td colspan="8" class="p-2 text-center text-slate-400">لا توجد بنود ${money(c)}</td></tr>`;const subtotal=arr.reduce((a,x)=>a+Number(x.qty||0)*Number(x.price||0),0);itemRows+=`<tr class="bg-slate-100 border-t font-black"><td colspan="5" class="p-2 text-left">مجموع ${money(c)}</td><td colspan="3" class="p-2">${plMoney(subtotal,c)}</td></tr>`;}document.getElementById('plItemsBody').innerHTML=itemRows;
+let payRows='';for(const c of ['USD','SYP']){const arr=l.payments.map((x,i)=>({...x,_i:i})).filter(x=>x.currency===c);payRows+=`<tr class="bg-emerald-50 border-t"><td colspan="5" class="p-2 font-black text-emerald-900">دفعات ${money(c)}</td></tr>`;payRows+=arr.map(x=>`<tr class="border-t"><td data-label="التاريخ" class="p-2">${escapeHtml(x.date||'')}</td><td data-label="الدفعة" class="p-2 font-black">${plMoney(x.amount,c)}</td><td data-label="العملة" class="p-2">${money(c)}</td><td data-label="ملاحظات" class="p-2">${escapeHtml(x.notes||'—')}</td><td data-label="إجراء" class="p-2"><button onclick="deleteProfessionLedgerPayment(${x._i})" class="text-rose-700 font-bold">حذف</button></td></tr>`).join('')||`<tr><td colspan="5" class="p-2 text-center text-slate-400">لا توجد دفعات ${money(c)}</td></tr>`;const subtotal=arr.reduce((a,x)=>a+Number(x.amount||0),0);payRows+=`<tr class="bg-slate-100 border-t font-black"><td class="p-2">مجموع ${money(c)}</td><td colspan="4" class="p-2">${plMoney(subtotal,c)}</td></tr>`;}document.getElementById('plPaymentsBody').innerHTML=payRows;
+const sum=(a,c)=>a.filter(x=>x.currency===c).reduce((v,x)=>v+(Number(x.qty??1)*Number(x.price??x.amount)),0);const dueU=sum(l.items,'USD'),dueS=sum(l.items,'SYP'),paidU=sum(l.payments,'USD'),paidS=sum(l.payments,'SYP');document.getElementById('plTotals').innerHTML=[['مستحق بالدولار',dueU,'USD'],['مدفوع بالدولار',paidU,'USD'],['متبقي بالدولار',dueU-paidU,'USD'],['مستحق بالليرة',dueS,'SYP'],['مدفوع بالليرة',paidS,'SYP'],['متبقي بالليرة',dueS-paidS,'SYP']].map(([a,b,c])=>`<div class="bg-white border rounded-xl p-3"><div class="text-[10px] text-slate-500">${a}</div><div class="font-black text-base">${plMoney(b,c)}</div></div>`).join('');}
+
+function addProfessionLedgerItem(){const ws=plCurrent(),t=document.getElementById('plTeacher').value;if(!ws||!t)return;const name=prompt('اسم البند:');if(!name)return;const qty=Number(prompt('الكمية:','1'));if(!(qty>0))return;const unit=prompt('الوحدة (متر، م²، قطعة...):','م²')||'';const price=Number(prompt('سعر الواحدة:','0'));if(!(price>=0))return;const currency=prompt('العملة: اكتب USD أو SYP','USD').toUpperCase();if(!['USD','SYP'].includes(currency)){showToast('العملة يجب أن تكون USD أو SYP','⚠️');return;}const notes=prompt('ملاحظات (اختياري):','')||'';plLedger(ws,t).items.push({name,qty,unit,price,currency,notes,date:todayISO()});plSave(ws).then(renderProfessionLedger);}
+function editProfessionLedgerItem(i){const ws=plCurrent(),t=document.getElementById('plTeacher').value,l=plLedger(ws,t),x=l.items[i];if(!x)return;const name=prompt('اسم البند:',x.name);if(!name)return;const qty=Number(prompt('الكمية:',x.qty));const price=Number(prompt('سعر الواحدة:',x.price));if(!(qty>0)||!(price>=0))return;x.name=name;x.qty=qty;x.price=price;x.notes=prompt('ملاحظات:',x.notes)||'';plSave(ws).then(renderProfessionLedger);}
+function deleteProfessionLedgerItem(i){const ws=plCurrent(),t=document.getElementById('plTeacher').value;if(!confirm('حذف هذا البند؟'))return;plLedger(ws,t).items.splice(i,1);plSave(ws).then(renderProfessionLedger);}
+function addProfessionLedgerPayment(){const ws=plCurrent(),t=document.getElementById('plTeacher').value;if(!ws||!t)return;const amount=Number(prompt('مبلغ الدفعة:','0'));if(!(amount>0))return;const currency=prompt('العملة: اكتب USD أو SYP','USD').toUpperCase();if(!['USD','SYP'].includes(currency))return;const date=prompt('تاريخ الدفعة YYYY-MM-DD:',todayISO())||todayISO();const notes=prompt('ملاحظات:','')||'';plLedger(ws,t).payments.push({amount,currency,date,notes});plSave(ws).then(renderProfessionLedger);}
+function importWorkshopProfessionPayments(){const ws=plCurrent(),t=document.getElementById('plTeacher').value;if(!ws||!t)return;const l=plLedger(ws,t);const existing=new Set(l.payments.map(x=>x.sourceTxId).filter(Boolean));const eligible=(ws.transactions||[]).filter(tx=>tx.professionCategory===t&&['expense','payment','out'].includes(tx.type)&&Number(tx.amount)>0&&!existing.has(tx.id));if(!eligible.length){showToast('لا توجد دفعات جديدة مرتبطة بهذا المعلم في الورشة','ℹ️');return;}const count=eligible.length,total=eligible.reduce((a,x)=>a+Number(x.amount||0),0);if(!confirm(`سيتم استيراد ${count} دفعة مرتبطة بـ ${t} من حركات الورشة، بإجمالي ${formatNum(total,2)} (كل عملة تبقى منفصلة). هل تريد المتابعة؟`))return;eligible.forEach(tx=>l.payments.push({amount:Number(tx.amount)||0,currency:tx.currency==='SYP'?'SYP':'USD',date:tx.date||todayISO(),notes:`مستورد من الورشة: ${tx.description||tx.category||'دفعة'}`,sourceTxId:tx.id,source:'workshop'}));plSave(ws).then(()=>{renderProfessionLedger();showToast(`تم استيراد ${count} دفعة دون تكرار الحركات السابقة`,'✅');});}
+function deleteProfessionLedgerPayment(i){const ws=plCurrent(),t=document.getElementById('plTeacher').value;if(!confirm('حذف الدفعة؟'))return;plLedger(ws,t).payments.splice(i,1);plSave(ws).then(renderProfessionLedger);}
+function plRate(date){const ws=plCurrent();const sourceWorkshops=plExternalMode?(appState.workshops||[]):[ws].filter(Boolean);const xs=sourceWorkshops.flatMap(w=>(w?.transactions||[]).filter(x=>x.type==='exchange'&&Number(x.rate)>0).map(x=>({date:x.date,rate:Number(x.rate)})));const d=new Date(date+'T12:00:00');const before=xs.filter(x=>x.date<=date&&((d-new Date(x.date+'T12:00:00'))/86400000)<=5).sort((a,b)=>b.date.localeCompare(a.date))[0],after=xs.filter(x=>x.date>=date&&((new Date(x.date+'T12:00:00')-d)/86400000)<=5).sort((a,b)=>a.date.localeCompare(b.date))[0];return before&&after?(before.rate+after.rate)/2:0;}
+function plRatePrompt(date){const auto=plRate(date);const mode=prompt(`سعر الصرف (ل.س لكل دولار):\nاترك الحقل فارغاً للحساب دون تحويل\nاكتب A للسعر التلقائي${auto?' (المقترح '+plFmt(auto,2)+')':' (لا يوجد سعر تلقائي كافٍ)'}\nأو أدخل السعر يدوياً:`,'');if(mode===null)return null;if(!mode.trim())return {rate:0,mode:'بدون تحويل'};if(mode.trim().toUpperCase()==='A')return auto>0?{rate:auto,mode:'تلقائي'}:{rate:0,mode:'بدون تحويل'};const n=Number(mode);return n>0?{rate:n,mode:'يدوي'}:null;}
+function printProfessionLedger(){const ws=plCurrent(),t=document.getElementById('plTeacher').value,l=plLedger(ws,t);if(!t)return;const date=todayISO(),choice=plRatePrompt(date);if(choice===null){showToast('تم إلغاء الطباعة','ℹ️');return;}const rate=choice.rate,mode=choice.mode,esc=s=>escapeHtml(s),fmt=(n,c)=>plFmt(n,c==='SYP'?0:2),money=(n,c)=>fmt(n,c)+(c==='SYP'?' ل.س':' $');const dueU=l.items.filter(x=>x.currency==='USD').reduce((a,x)=>a+Number(x.qty)*Number(x.price),0),dueS=l.items.filter(x=>x.currency==='SYP').reduce((a,x)=>a+Number(x.qty)*Number(x.price),0),paidU=l.payments.filter(x=>x.currency==='USD').reduce((a,x)=>a+Number(x.amount),0),paidS=l.payments.filter(x=>x.currency==='SYP').reduce((a,x)=>a+Number(x.amount),0),remU=dueU-paidU,remS=dueS-paidS,settleS=rate?remS+remU*rate:null,settleU=rate?remU+remS/rate:null;let rows='';for(const c of ['USD','SYP']){const arr=l.items.filter(x=>x.currency===c);rows+=c==='SYP'?'<tr class="currency-break"><td colspan="6"></td></tr>':'';rows+=arr.map(x=>`<tr><td>${esc(x.name)}</td><td>${fmt(x.qty,'USD')}</td><td>${esc(x.unit)}</td><td>${money(x.price,c)}</td><td>${c}</td><td>${money(x.qty*x.price,c)}</td></tr>`).join('')||`<tr><td colspan="6">لا توجد بنود</td></tr>`;rows+=`<tr class="subtotal"><td colspan="5">المجموع</td><td>${money(arr.reduce((a,x)=>a+x.qty*x.price,0),c)}</td></tr>`;}let pays='';for(const c of ['USD','SYP']){const arr=l.payments.filter(x=>x.currency===c);pays+=c==='SYP'?'<tr class="currency-break"><td colspan="3"></td></tr>':'';pays+=arr.map(x=>`<tr><td>${esc(x.date||'')}</td><td>${money(x.amount,c)}</td><td>${esc(x.notes||'—')}</td></tr>`).join('')||'<tr><td colspan="3">لا توجد دفعات</td></tr>';pays+=`<tr class="subtotal"><td>المجموع</td><td>${money(arr.reduce((a,x)=>a+x.amount,0),c)}</td><td></td></tr>`;}const settle=rate?`<div class="settle"><b>في حال التسديد:</b><p>بالليرة السورية: <b>${money(settleS,'SYP')}</b></p><p>بالدولار: <b>${money(settleU,'USD')}</b></p><div class="muted">سعر الصرف: ${plFmt(rate,2)} ل.س لكل دولار — ${mode}.</div></div>`:`<div class="settle"><b>الحساب بدون تحويل:</b><p>المتبقي بالدولار: <b>${money(remU,'USD')}</b></p><p>المتبقي بالليرة السورية: <b>${money(remS,'SYP')}</b></p></div>`;const w=window.open('','_blank');w.document.write(`<html dir="rtl"><meta charset="utf-8"><title>وصل كيّال ${esc(t)}</title><style>body{font-family:Arial;padding:25px;color:#172033}h2{text-align:center;margin:0 0 14px}.meta{background:#f1f5f9;padding:12px;border-radius:8px}table{width:100%;border-collapse:collapse;margin:10px 0 18px;font-size:13px}td,th{border:1px solid #94a3b8;padding:7px;text-align:center}.head th{background:#e2e8f0}.currency-break td{border-top:3px solid #334155;background:#fff;height:5px;padding:0}.subtotal td{background:#f1f5f9;font-weight:bold}.summary{border:1px solid #cbd5e1;border-radius:8px;padding:12px;margin-top:12px;line-height:2}.settle{margin-top:12px;padding:12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px}.settle p{margin:5px 0}.muted{font-size:11px;color:#64748b;margin-top:8px}@media print{body{padding:8mm}}</style><h2>كشف حساب معلم</h2><div class="meta">${plExternalMode?'معلم خارجي':'الورشة: '+esc(ws.name)}　 |　 المعلم: ${esc(t)}　 |　 التاريخ: ${date}</div><h3>البنود</h3><table><tr class="head"><th>البند</th><th>الكمية</th><th>الوحدة</th><th>سعر الوحدة</th><th>العملة</th><th>الإجمالي</th></tr>${rows}</table><h3>الدفعات</h3><table><tr class="head"><th>التاريخ</th><th>المبلغ</th><th>ملاحظات</th></tr>${pays}</table><div class="summary"><b>المتبقي:</b><br>بالدولار: <b>${money(remU,'USD')}</b><br>بالليرة السورية: <b>${money(remS,'SYP')}</b></div>${settle}</html>`);w.document.close();w.onload=()=>w.print();}
+
+function exportProfessionLedgerExcel(){const ws=plCurrent(),t=document.getElementById('plTeacher').value,l=plLedger(ws,t);if(!t)return;if(typeof XLSX==='undefined'){showToast('مكتبة Excel غير جاهزة','⚠️');return;}const a=[['كشف حساب كيّال المعلم'],['المعلم',t],['الورشة',ws.name],['تاريخ التصدير',todayISO()],[],['البنود بالدولار'],['البند','الكمية','الوحدة','سعر الوحدة','الإجمالي','ملاحظات']];const itemRanges={};for(const c of ['USD','SYP']){if(c==='SYP')a.push([],['البنود بالليرة السورية'],['البند','الكمية','الوحدة','سعر الوحدة','الإجمالي','ملاحظات']);const head=a.length+1,start=head+1,items=l.items.filter(x=>x.currency===c);items.forEach(x=>{const r=a.length+1;a.push([x.name,Number(x.qty)||0,x.unit,Number(x.price)||0,{f:`B${r}*D${r}`},x.notes||'']);});const end=a.length;a.push(['مجموع '+(c==='USD'?'الدولار':'الليرة السورية'),'','','',{f:items.length?`SUM(E${start}:E${end})`:'0'},'']);itemRanges[c]={totalRow:a.length};}
+a.push([],['الدفعات بالدولار'],['التاريخ','المبلغ','ملاحظات']);const payRanges={};for(const c of ['USD','SYP']){if(c==='SYP')a.push([],['الدفعات بالليرة السورية'],['التاريخ','المبلغ','ملاحظات']);const start=a.length+1,items=l.payments.filter(x=>x.currency===c);items.forEach(x=>a.push([x.date||'',Number(x.amount)||0,x.notes||'']));const end=a.length;a.push(['مجموع '+(c==='USD'?'الدولار':'الليرة السورية'),{f:items.length?`SUM(B${start}:B${end})`:'0'},'']);payRanges[c]={totalRow:a.length};}
+a.push([],['ملخص الحساب'],['البيان','الدولار','الليرة السورية'],['إجمالي البنود',{f:`E${itemRanges.USD.totalRow}`},{f:`E${itemRanges.SYP.totalRow}`}],['إجمالي الدفعات',{f:`B${payRanges.USD.totalRow}`},{f:`B${payRanges.SYP.totalRow}`}],['المتبقي',{f:`B${itemRanges.USD.totalRow}-B${payRanges.USD.totalRow}`},{f:`C${itemRanges.SYP.totalRow}-B${payRanges.SYP.totalRow}`}]);const wb=XLSX.utils.book_new(),sh=XLSX.utils.aoa_to_sheet(a);sh['!cols']=[{wch:30},{wch:17},{wch:18},{wch:18},{wch:20},{wch:32}];sh['!freeze']={xSplit:0,ySplit:6};for(const cell of Object.keys(sh)){if(cell[0]==='!')continue;const m=cell.match(/^([A-Z]+)(\d+)$/);if(m&&['B','D','E'].includes(m[1])&&sh[cell].t==='n')sh[cell].z='#,##0.##';}XLSX.utils.book_append_sheet(wb,sh,'كشف الكيّال');wb.Props={Title:`كشف كيّال ${t}`,Subject:ws.name,Author:'إدارة الورشة'};XLSX.writeFile(wb,`كيال_${t}_${ws.name}.xlsx`);}
+
+</script>
+
 </body>
 </html>
