@@ -182,6 +182,21 @@
         .corp-row-inc { background-color: #ecfdf5 !important; }
         .corp-row-exp { background-color: #fff1f2 !important; }
         .corp-row-exc { background-color: #fefce8 !important; }
+
+        .corp-continuation-header{
+            display:flex;align-items:center;justify-content:space-between;gap:12px;
+            padding:7px 12px;margin:0 0 7px;border:1px solid #cbd5e1;
+            border-bottom:3px solid #f59e0b;border-radius:7px;
+            background:#0f172a;color:#fff;font-size:10px;font-weight:800;
+            direction:rtl;box-sizing:border-box;
+        }
+        .corp-continuation-header .corp-cont-company{color:#fbbf24;font-size:12px;font-weight:900}
+        .corp-continuation-header .corp-cont-meta{color:#e2e8f0;text-align:left;font-size:9px}
+        .corp-print-continuation-page{
+            page-break-before:always!important;break-before:page!important;
+            page-break-inside:avoid;break-inside:avoid;
+        }
+
         .corp-signatures {
             page-break-inside: avoid !important;
             break-inside: avoid !important;
@@ -216,6 +231,13 @@
             @page {
                 size: A4 portrait;
                 margin: 10mm 12mm;
+                @bottom-center {
+                    content: counter(page) " / " counter(pages);
+                    font-family: 'Cairo', sans-serif;
+                    font-size: 10px;
+                    font-weight: 700;
+                    color: #64748b;
+                }
             }
             html, body {
                 display: block !important;
@@ -1980,6 +2002,7 @@ button:focus-visible, a:focus-visible {
             workshops: [],
             deletedWorkshops: [],
             professionCategories: [],
+            professionPhones: {},
             externalProfessionLedgers: []
         };
 
@@ -2582,7 +2605,14 @@ button:focus-visible, a:focus-visible {
                 workshops: workshopsArr,
                 deletedWorkshops: validDeletedWorkshops,
                 professionCategories,
-                externalProfessionLedgers: Array.isArray(raw?.externalProfessionLedgers) ? raw.externalProfessionLedgers.filter(x => x && typeof x.name === 'string').map(x => ({name:x.name.trim(), items:Array.isArray(x.items)?x.items:[], payments:Array.isArray(x.payments)?x.payments:[]})) : []
+                professionPhones: (() => {
+                    const src = (raw && raw.professionPhones && typeof raw.professionPhones === 'object' && !Array.isArray(raw.professionPhones)) ? raw.professionPhones
+                        : ((appState.professionPhones && typeof appState.professionPhones === 'object' && !Array.isArray(appState.professionPhones)) ? appState.professionPhones : {});
+                    const out = {};
+                    Object.keys(src).forEach(k => { const v = String(src[k] ?? '').trim(); if (k && v) out[k] = v; });
+                    return out;
+                })(),
+                externalProfessionLedgers: Array.isArray(raw?.externalProfessionLedgers) ? raw.externalProfessionLedgers.filter(x => x && typeof x.name === 'string').map(x => ({name:x.name.trim(), phone:String(x.phone || '').trim(), items:Array.isArray(x.items)?x.items:[], payments:Array.isArray(x.payments)?x.payments:[]})) : []
             };
         }
 
@@ -2881,6 +2911,7 @@ button:focus-visible, a:focus-visible {
                     },
                     subUsers: appState.subUsers,
                     professionCategories: Array.isArray(appState.professionCategories) ? appState.professionCategories : [],
+                    professionPhones: (appState.professionPhones && typeof appState.professionPhones === 'object' && !Array.isArray(appState.professionPhones)) ? appState.professionPhones : {},
                     externalProfessionLedgers: Array.isArray(appState.externalProfessionLedgers) ? appState.externalProfessionLedgers : [],
                     workshops: appState.workshops.map((w, idx) => ({
                         id: w.id,
@@ -3901,6 +3932,7 @@ button:focus-visible, a:focus-visible {
                 if (!deletedName) return;
                 appState.workshops.forEach(ws => (ws.transactions || []).forEach(tx => { if (tx.professionCategory === deletedName) tx.professionCategory = ''; }));
                 appState.professionCategories.splice(idx, 1);
+                setProfessionPhone(deletedName, '');
                 populateProfessionCategorySelect('');
                 const saved = await saveToCloud();
                 renderProfessionTeachersList();
@@ -3912,10 +3944,12 @@ button:focus-visible, a:focus-visible {
             if (actionType === 'deleteAllProfessionTeachers') {
                 if (!canManageProfessionCategories()) return;
                 const oldCategories = [...(appState.professionCategories || [])];
+                const oldPhones = { ...(appState.professionPhones || {}) };
                 const oldExternal = [...(appState.externalProfessionLedgers || [])];
                 const oldWorkshopLedgers = appState.workshops.map(ws => ({ ws, ledgers: Array.isArray(ws.professionLedgers) ? ws.professionLedgers : [] }));
                 const oldDeletedLedgers = (appState.deletedWorkshops || []).map(ws => ({ ws, ledgers: Array.isArray(ws.professionLedgers) ? ws.professionLedgers : [] }));
                 appState.professionCategories = [];
+                appState.professionPhones = {};
                 appState.externalProfessionLedgers = [];
                 appState.workshops.forEach(ws => {
                     (ws.transactions || []).forEach(tx => { if (tx.professionCategory) tx.professionCategory = ''; });
@@ -3925,6 +3959,7 @@ button:focus-visible, a:focus-visible {
                 const saved = await saveToCloud();
                 if (!saved) {
                     appState.professionCategories = oldCategories;
+                    appState.professionPhones = oldPhones;
                     appState.externalProfessionLedgers = oldExternal;
                     oldWorkshopLedgers.forEach(x => { x.ws.professionLedgers = x.ledgers; });
                     oldDeletedLedgers.forEach(x => { x.ws.professionLedgers = x.ledgers; });
@@ -4808,24 +4843,40 @@ button:focus-visible, a:focus-visible {
             setTimeout(() => document.getElementById('ownerAuthPasswordInput').focus(), 100);
         }
 
+        function getProfessionPhone(name) {
+            const m = appState.professionPhones;
+            return (m && typeof m === 'object' && name && m[name]) ? String(m[name]) : '';
+        }
+        function setProfessionPhone(name, phone) {
+            if (!appState.professionPhones || typeof appState.professionPhones !== 'object' || Array.isArray(appState.professionPhones)) appState.professionPhones = {};
+            const v = String(phone || '').trim();
+            if (v) appState.professionPhones[name] = v; else delete appState.professionPhones[name];
+        }
+        function professionPhoneBadge(phone) {
+            return phone ? `<span dir="ltr" class="inline-block text-[11px] font-black text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-full px-2 py-0.5 mr-1 align-middle">📞 ${escapeHtml(phone)}</span>` : '';
+        }
+
         async function quickAddProfessionCategoryFromModal() {
             const name = prompt('أدخل اسم تصنيف معلم المهنة (مثلاً: معلم الكهرباء):');
             if (!name || !name.trim()) return;
             const clean = name.trim();
+            const phoneIn = prompt('رقم جوال المعلم (اختياري - اتركه فارغاً للتخطي):', '');
             if (!Array.isArray(appState.professionCategories)) appState.professionCategories = [];
             if (!appState.professionCategories.includes(clean)) appState.professionCategories.push(clean);
+            if (phoneIn && phoneIn.trim()) setProfessionPhone(clean, phoneIn);
             populateProfessionCategorySelect(clean);
             const saved = await saveToCloud();
             showToast(saved ? `تمت إضافة تصنيف "${clean}" وحفظه بالسحابة` : 'تعذّر تأكيد حفظ التصنيف بالسحابة', saved ? '✅' : '⚠️');
         }
 
-        async function renameExternalProfessionLedger(i){const x=(appState.externalProfessionLedgers||[])[i];if(!x)return;const n=(prompt('الاسم الجديد:',x.name)||'').trim();if(!n)return;x.name=n;await saveToCloud();renderProfessionTeachersList();}
+        async function renameExternalProfessionLedger(i){const x=(appState.externalProfessionLedgers||[])[i];if(!x)return;const n=(prompt('الاسم الجديد:',x.name)||'').trim();if(!n)return;const ph=prompt('رقم جوال المعلم (اتركه فارغاً لحذف الرقم):',x.phone||'');x.name=n;if(ph!==null)x.phone=ph.trim();await saveToCloud();renderProfessionTeachersList();}
         async function addExternalProfessionLedgerFromManager() {
             if (!canManageProfessionCategories()) { showToast('ليس لديك صلاحية إدارة معلمي المهن', '🔒'); return; }
             const name = (prompt('اسم المعلم الخارجي:') || '').trim(); if (!name) return;
             if (!Array.isArray(appState.externalProfessionLedgers)) appState.externalProfessionLedgers = [];
             if (appState.externalProfessionLedgers.some(x => x.name.toLowerCase() === name.toLowerCase())) { showToast('هذا المعلم الخارجي موجود مسبقاً', '⚠️'); return; }
-            appState.externalProfessionLedgers.push({name, items:[], payments:[]});
+            const extPhone = (prompt('رقم جوال المعلم (اختياري - اتركه فارغاً للتخطي):', '') || '').trim();
+            appState.externalProfessionLedgers.push({name, phone: extPhone, items:[], payments:[]});
             const saved = await saveToCloud(); renderProfessionTeachersList();
             showToast(saved ? 'تمت إضافة المعلم الخارجي وحفظه بالسحابة' : 'تعذّر تأكيد الحفظ السحابي', saved ? '✅' : '⚠️');
         }
@@ -4902,13 +4953,13 @@ button:focus-visible, a:focus-visible {
                     ? paidWorkshops.map(ws => escapeHtml(ws.name)).join('، ')
                     : 'لم تُسجل له دفعات في أي ورشة بعد';
                 return `<div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50 flex items-start justify-between gap-3">
-                    <div class="min-w-0 flex-1"><div class="font-black text-slate-900 text-sm">${escapeHtml(name)}</div>
+                    <div class="min-w-0 flex-1"><div class="font-black text-slate-900 text-sm">${escapeHtml(name)} ${professionPhoneBadge(getProfessionPhone(name))}</div>
                     <div class="text-[11px] text-slate-500 font-semibold mt-1 leading-relaxed">الورشات: ${workshopNames}</div></div>
                     ${canEdit ? `<div class="flex items-center gap-1.5 shrink-0"><button type="button" onclick="editProfessionCategory(${index})" class="px-2.5 py-2 rounded-lg bg-indigo-100 text-indigo-800 text-[11px] font-black">تعديل</button><button type="button" onclick="requestDeleteProfessionCategory(${index})" class="px-2.5 py-2 rounded-lg bg-rose-100 text-rose-700 text-[11px] font-black">حذف</button></div>` : ''}
                 </div>`;
             }).join('') : '<div class="text-center p-8 rounded-2xl border-2 border-dashed border-slate-200 text-slate-500 text-sm font-bold">لا يوجد معلمون مضافون حالياً</div>';
             const externalBox = document.getElementById('externalProfessionTeachersList');
-            if (externalBox) { const ext=Array.isArray(appState.externalProfessionLedgers)?appState.externalProfessionLedgers:[]; externalBox.innerHTML=ext.length?ext.map((x,i)=>`<div class="p-3.5 rounded-2xl border border-violet-200 bg-gradient-to-l from-violet-50 via-indigo-50 to-white shadow-sm flex flex-wrap items-center justify-between gap-2"><div class="min-w-0 flex-1"><div class="font-black text-slate-900 text-sm">${escapeHtml(x.name)} <span class="inline-flex px-2 py-0.5 rounded-full bg-violet-200 text-violet-900 text-[10px] font-black">خارجي</span></div><div class="text-[11px] text-slate-500 mt-1">${(x.items||[]).length} بند · ${(x.payments||[]).length} دفعة</div></div><div class="flex flex-wrap gap-1.5"><button type="button" onclick="openExternalProfessionLedger(${i})" class="px-3 py-2 rounded-xl bg-gradient-to-l from-indigo-700 to-violet-700 text-white text-xs font-black shadow">إدارة / طباعة</button><button type="button" onclick="renameExternalProfessionLedger(${i})" class="px-2.5 py-2 rounded-xl bg-amber-100 text-amber-900 text-xs font-black">تعديل الاسم</button><button type="button" onclick="deleteExternalProfessionLedger(${i})" class="px-2.5 py-2 rounded-xl bg-rose-100 text-rose-800 text-xs font-black">حذف</button></div></div>`).join(''):'<p class="text-xs text-slate-500">لا يوجد معلمون خارجيون</p>'; }
+            if (externalBox) { const ext=Array.isArray(appState.externalProfessionLedgers)?appState.externalProfessionLedgers:[]; externalBox.innerHTML=ext.length?ext.map((x,i)=>`<div class="p-3.5 rounded-2xl border border-violet-200 bg-gradient-to-l from-violet-50 via-indigo-50 to-white shadow-sm flex flex-wrap items-center justify-between gap-2"><div class="min-w-0 flex-1"><div class="font-black text-slate-900 text-sm">${escapeHtml(x.name)} <span class="inline-flex px-2 py-0.5 rounded-full bg-violet-200 text-violet-900 text-[10px] font-black">خارجي</span> ${professionPhoneBadge(x.phone)}</div><div class="text-[11px] text-slate-500 mt-1">${(x.items||[]).length} بند · ${(x.payments||[]).length} دفعة</div></div><div class="flex flex-wrap gap-1.5"><button type="button" onclick="openExternalProfessionLedger(${i})" class="px-3 py-2 rounded-xl bg-gradient-to-l from-indigo-700 to-violet-700 text-white text-xs font-black shadow">إدارة / طباعة</button><button type="button" onclick="renameExternalProfessionLedger(${i})" class="px-2.5 py-2 rounded-xl bg-amber-100 text-amber-900 text-xs font-black">تعديل الاسم</button><button type="button" onclick="deleteExternalProfessionLedger(${i})" class="px-2.5 py-2 rounded-xl bg-rose-100 text-rose-800 text-xs font-black">حذف</button></div></div>`).join(''):'<p class="text-xs text-slate-500">لا يوجد معلمون خارجيون</p>'; }
             const addBtn = document.querySelector('#professionTeachersModal button[onclick="quickAddProfessionCategoryFromModal()"]');
             if (addBtn) addBtn.classList.toggle('hidden', !canEdit);
             const extAddBtn = document.querySelector('#professionTeachersModal button[onclick="addExternalProfessionLedgerFromManager()"]');
@@ -4943,8 +4994,16 @@ button:focus-visible, a:focus-visible {
             if (clean !== oldName && appState.professionCategories.some(x => x.toLowerCase() === clean.toLowerCase())) {
                 showToast('هذا الاسم موجود مسبقاً.', '⚠️'); return;
             }
+            const phoneIn = prompt('رقم جوال المعلم (اتركه فارغاً لحذف الرقم):', getProfessionPhone(oldName));
+            const oldPhone = getProfessionPhone(oldName);
             appState.professionCategories[index] = clean;
             appState.workshops.forEach(ws => (ws.transactions || []).forEach(tx => { if (tx.professionCategory === oldName) tx.professionCategory = clean; }));
+            if (clean !== oldName) {
+                // نقل دفتر الكيّال مع الاسم الجديد حتى لا ينفصل عن المعلم
+                [...(appState.workshops || []), ...(appState.deletedWorkshops || [])].forEach(ws => (Array.isArray(ws.professionLedgers) ? ws.professionLedgers : []).forEach(l => { if (l && l.teacher === oldName) l.teacher = clean; }));
+                setProfessionPhone(oldName, '');
+            }
+            setProfessionPhone(clean, phoneIn === null ? oldPhone : phoneIn);
             const saved = await saveToCloud();
             renderProfessionTeachersList();
             refreshAllViewsAfterSync();
@@ -6271,6 +6330,118 @@ button:focus-visible, a:focus-visible {
             `;
         }
 
+
+        function paginateOfficialWorkshopReport() {
+            const sheet = document.getElementById('officialPrintSheet');
+            const tableEl = sheet?.querySelector('.corp-table');
+            if (!sheet || !tableEl || tableEl.dataset.paginated === '1') return;
+
+            const theadEl = tableEl.querySelector('thead');
+            const tbodyEl = tableEl.querySelector('tbody');
+            if (!theadEl || !tbodyEl) return;
+
+            // في وضع الطباعة العادية يكون الكشف مخفياً (display:none) فتكون كل القياسات صفراً.
+            // لذلك نُظهره مؤقتاً خارج الشاشة بعرض الطباعة الفعلي (A4 ناقص الهوامش) لنقيس الارتفاعات الحقيقية.
+            const isPdf = sheet.classList.contains('pdf-render-active');
+            const wasHidden = window.getComputedStyle(sheet).display === 'none';
+            const prevStyle = sheet.getAttribute('style');
+            if (wasHidden) {
+                sheet.style.display = 'block';
+                sheet.style.position = 'absolute';
+                sheet.style.visibility = 'hidden';
+                sheet.style.left = '0';
+                sheet.style.top = '-100000px';
+                sheet.style.width = '703px';
+            }
+
+            try {
+                const companyEl = sheet.querySelector('table tr td div[style*="font-size:18px"]');
+                const companyName = companyEl?.textContent?.trim() || 'كشف حساب الورشة';
+                const workshopName = sheet.querySelector('table:nth-of-type(2) tr td span[style*="font-size:14px"]')?.textContent?.trim() || '';
+                const dateText = sheet.querySelector('table tr td div[style*="font-weight:800"] span')?.textContent?.trim() || todayISO();
+                const continuation = document.createElement('div');
+                continuation.className = 'corp-continuation-header';
+                continuation.innerHTML = `<span class="corp-cont-company">${escapeHtml(companyName)}</span><span>${escapeHtml(workshopName)} — تقرير الحركات (تابع)</span><span class="corp-cont-meta">تاريخ الإصدار: ${escapeHtml(dateText)}</span>`;
+
+                const rows = Array.from(tbodyEl.querySelectorAll(':scope > tr'));
+                if (!rows.length) return;
+
+                // قياسات حقيقية قبل نقل الصفوف
+                const heights = rows.map(r => Math.max(24, Math.ceil(r.getBoundingClientRect().height || 28)));
+                const theadHeight = Math.max(30, Math.ceil(theadEl.getBoundingClientRect().height || 34));
+                const firstOffset = Math.max(0, Math.ceil(tableEl.getBoundingClientRect().top - sheet.getBoundingClientRect().top)) + 8;
+                sheet.appendChild(continuation);
+                const continuationHeight = Math.ceil(continuation.getBoundingClientRect().height || 38) + 7 + 4;
+                sheet.removeChild(continuation);
+                const signatures = sheet.querySelector('.corp-signatures');
+                const sigHeight = signatures ? Math.ceil(signatures.getBoundingClientRect().height || 90) + 26 : 0;
+                // ارتفاع الصفحة المتاح: PDF ≈ 1042px، الطباعة ≈ 1047px — نترك هامش أمان
+                const pageLimit = isPdf ? 1000 : 985;
+
+                const pageGroups = [[]];
+                let currentRows = pageGroups[0];
+                let used = firstOffset + theadHeight;
+
+                rows.forEach((row, i) => {
+                    const rowHeight = heights[i];
+                    if (used + rowHeight > pageLimit && currentRows.length > 0) {
+                        currentRows = [];
+                        pageGroups.push(currentRows);
+                        used = continuationHeight + theadHeight;
+                    }
+                    currentRows.push(row.cloneNode(true));
+                    used += rowHeight;
+                });
+                const firstPageRows = pageGroups[0];
+                const laterPages = pageGroups.slice(1);
+                const sigOverflow = !!signatures && (used + sigHeight > pageLimit);
+
+                // كل شيء يتسع في صفحة واحدة: نترك البنية كما هي
+                if (!laterPages.length && !sigOverflow) return;
+
+                if (laterPages.length) {
+                    const firstTbody = document.createElement('tbody');
+                    firstPageRows.forEach(r => firstTbody.appendChild(r));
+                    tbodyEl.replaceWith(firstTbody);
+
+                    let insertAfter = tableEl;
+                    for (const pageRows of laterPages) {
+                        const wrapper = document.createElement('div');
+                        wrapper.className = 'corp-print-continuation-page';
+                        wrapper.appendChild(continuation.cloneNode(true));
+
+                        const nextTable = tableEl.cloneNode(false);
+                        nextTable.removeAttribute('data-paginated');
+                        nextTable.style.marginTop = '0';
+                        nextTable.appendChild(theadEl.cloneNode(true));
+                        const nextBody = document.createElement('tbody');
+                        pageRows.forEach(r => nextBody.appendChild(r));
+                        nextTable.appendChild(nextBody);
+                        wrapper.appendChild(nextTable);
+
+                        insertAfter.parentNode.insertBefore(wrapper, insertAfter.nextSibling);
+                        insertAfter = wrapper;
+                    }
+                }
+
+                // التواقيع لا تتسع في آخر صفحة: ننقلها لصفحة جديدة مع الترويسة الصغيرة
+                if (sigOverflow) {
+                    const sigWrap = document.createElement('div');
+                    sigWrap.className = 'corp-print-continuation-page';
+                    sigWrap.appendChild(continuation.cloneNode(true));
+                    signatures.parentNode.insertBefore(sigWrap, signatures);
+                    sigWrap.appendChild(signatures);
+                    signatures.style.marginTop = '14px';
+                }
+                tableEl.dataset.paginated = '1';
+            } finally {
+                if (wasHidden) {
+                    if (prevStyle === null) sheet.removeAttribute('style');
+                    else sheet.setAttribute('style', prevStyle);
+                }
+            }
+        }
+
         function triggerActualPrintOrPdf(mode) {
             const ws = getActiveWorkshop();
             if (!ws) return;
@@ -6281,6 +6452,7 @@ button:focus-visible, a:focus-visible {
                 downloadDirectA4Pdf(ws);
             } else {
                 setTimeout(() => {
+                    paginateOfficialWorkshopReport();
                     window.print();
                 }, 250);
             }
@@ -6345,58 +6517,7 @@ button:focus-visible, a:focus-visible {
 
                 await new Promise(resolve => setTimeout(resolve, 250));
 
-                const A4_PAGE_CONTENT_PX = 1015;
-                const tableEl = sheet.querySelector('.corp-table');
-                const theadEl = tableEl ? tableEl.querySelector('thead') : null;
-                const tbodyEl = tableEl ? tableEl.querySelector('tbody') : null;
-                const sigEl = sheet.querySelector('.corp-signatures');
-
-                if (tableEl && theadEl && tbodyEl) {
-                    const sheetTop = sheet.getBoundingClientRect().top;
-                    const tbodyRows = Array.from(tbodyEl.querySelectorAll('tr'));
-                    const theadHeight = Math.ceil(theadEl.getBoundingClientRect().height || 34);
-                    const sigHeight = sigEl ? Math.ceil(sigEl.getBoundingClientRect().height + 28) : 0;
-
-                    if (tbodyRows.length > 0) {
-                        const pageTables = [];
-                        let currentTable = tableEl.cloneNode(false);
-                        currentTable.appendChild(theadEl.cloneNode(true));
-                        let currentTbody = document.createElement('tbody');
-                        currentTable.appendChild(currentTbody);
-                        pageTables.push(currentTable);
-
-                        let currentUsedHeight = Math.max(0, Math.ceil(tableEl.getBoundingClientRect().top - sheetTop)) + theadHeight;
-
-                        for (const row of tbodyRows) {
-                            const rowH = Math.max(24, Math.ceil(row.getBoundingClientRect().height || 28));
-                            if (currentUsedHeight + rowH > A4_PAGE_CONTENT_PX && currentTbody.children.length > 0) {
-                                currentTable.style.pageBreakAfter = 'always';
-                                currentTable.style.breakAfter = 'page';
-
-                                currentTable = tableEl.cloneNode(false);
-                                currentTable.style.marginTop = '0px';
-                                currentTable.appendChild(theadEl.cloneNode(true));
-                                currentTbody = document.createElement('tbody');
-                                currentTable.appendChild(currentTbody);
-                                pageTables.push(currentTable);
-
-                                currentUsedHeight = theadHeight;
-                            }
-                            currentTbody.appendChild(row.cloneNode(true));
-                            currentUsedHeight += rowH;
-                        }
-
-                        if (sigEl && sigHeight > 0 && (currentUsedHeight + sigHeight > A4_PAGE_CONTENT_PX)) {
-                            sigEl.style.pageBreakBefore = 'always';
-                            sigEl.style.breakBefore = 'page';
-                            sigEl.style.marginTop = '16px';
-                        }
-
-                        const frag = document.createDocumentFragment();
-                        pageTables.forEach(tbl => frag.appendChild(tbl));
-                        tableEl.replaceWith(frag);
-                    }
-                }
+                paginateOfficialWorkshopReport();
 
                 const opt = {
                     margin: [10, 8, 10, 8],
@@ -6421,11 +6542,25 @@ button:focus-visible, a:focus-visible {
                     },
                     pagebreak: {
                         mode: ['css', 'legacy'],
+                        before: ['.corp-print-continuation-page'],
                         avoid: ['tr', '.corp-signatures']
                     }
                 };
 
-                await html2pdf().set(opt).from(sheet).save();
+                await html2pdf().set(opt).from(sheet).toPdf().get('pdf').then(pdf => {
+                    // ترقيم الصفحات أسفل كل صفحة (داخل الهامش السفلي 10mm)
+                    try {
+                        const total = pdf.internal.getNumberOfPages();
+                        const pw = pdf.internal.pageSize.getWidth();
+                        const ph = pdf.internal.pageSize.getHeight();
+                        for (let i = 1; i <= total; i++) {
+                            pdf.setPage(i);
+                            pdf.setFontSize(9);
+                            pdf.setTextColor(100, 116, 139);
+                            pdf.text(`${i} / ${total}`, pw / 2, ph - 5, { align: 'center' });
+                        }
+                    } catch (numErr) { console.warn('Page numbering skipped:', numErr); }
+                }).save();
                 showToast(`تم تنزيل ملف الـ PDF بنجاح (${fileName})`, '📄');
             } catch (err) {
                 console.error('Direct PDF generation error:', err);
@@ -7588,6 +7723,89 @@ button:focus-visible, a:focus-visible {
 }
 
 </style>
+<style id="ledger-submit-spinner">
+@keyframes plSpinKF{to{transform:rotate(360deg)}}
+.pl-spin{display:inline-block;width:20px;height:20px;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:plSpinKF .7s linear infinite;vertical-align:middle}
+button[data-busy="1"]{opacity:.85;cursor:wait}
+</style>
+<style id="teachers-mobile-stack">
+/* على الجوال: اسم المعلم فوق، وأزرار التعديل والحذف تحته */
+@media (max-width:640px){
+  #professionTeachersModal #professionTeachersList>div,
+  #professionTeachersModal #externalProfessionTeachersList>div{flex-direction:column!important;align-items:stretch!important;flex-wrap:nowrap!important;gap:10px!important}
+  #professionTeachersModal #professionTeachersList>div>div:first-child,
+  #professionTeachersModal #externalProfessionTeachersList>div>div:first-child{flex:none!important;width:100%}
+  #professionTeachersModal #professionTeachersList>div>div:last-child:not(:first-child),
+  #professionTeachersModal #externalProfessionTeachersList>div>div:last-child:not(:first-child){display:flex;flex-wrap:wrap;justify-content:flex-start;width:100%}
+}
+</style>
+<style id="ledger-desktop-scale">
+/* تكبير دفتر الكيّال والمعلمين على اللابتوب/الشاشات الكبيرة (يأتي بعد القواعد الأساسية ليأخذ الأولوية) */
+@media (min-width:768px){
+  #professionLedgerModal .pl-shell{max-width:1180px}
+  #professionLedgerModal .pl-ledger-head{padding:20px 26px}
+  #professionLedgerModal .pl-ledger-head h3{font-size:24px}
+  #professionLedgerModal .pl-ledger-head p{font-size:15px;margin-top:5px}
+  #professionLedgerModal .pl-content{padding:24px 26px;gap:20px}
+  #professionLedgerModal .pl-toolbar label{font-size:15px}
+  #professionLedgerModal #plTeacher{font-size:17px;padding:15px 16px;margin-top:8px}
+  #professionLedgerModal .pl-tool-actions button{font-size:15px;padding:14px 20px}
+  #professionLedgerModal .pl-currency-card{padding:24px 24px;min-height:240px}
+  #professionLedgerModal .pl-currency-title{font-size:21px}
+  #professionLedgerModal .pl-currency-title span:last-child{font-size:14px;padding:7px 13px}
+  #professionLedgerModal .pl-currency-total{font-size:36px}
+  #professionLedgerModal .pl-currency-total:before{font-size:20px}
+  #professionLedgerModal .pl-currency-meta>div{font-size:20px}
+  #professionLedgerModal .pl-currency-meta b{font-size:24px}
+  #professionLedgerModal .pl-currency-meta .remaining{padding:11px 15px}
+  #professionLedgerModal .pl-tabs button{font-size:18px;padding:15px 10px}
+  #professionLedgerModal .pl-section-title h4{font-size:23px}
+  #professionLedgerModal .pl-section-title button{font-size:16px;padding:12px 20px}
+  #professionLedgerModal .pl-card-list{gap:16px}
+  #professionLedgerModal .pl-entry-card{padding:22px 26px}
+  #professionLedgerModal .pl-entry-name{font-size:22px}
+  #professionLedgerModal .pl-entry-number{min-width:36px;height:36px;font-size:16px;margin-left:10px}
+  #professionLedgerModal .pl-icon-action{width:46px;height:46px}
+  #professionLedgerModal .pl-icon-action svg{width:22px;height:22px}
+  #professionLedgerModal .pl-entry-details{padding:18px 22px;gap:18px;margin-top:16px}
+  #professionLedgerModal .pl-entry-details small{font-size:16px;margin-bottom:8px}
+  #professionLedgerModal .pl-entry-details strong{font-size:21px}
+  #professionLedgerModal .pl-entry-details .total strong{padding:8px 14px}
+  #professionLedgerModal .pl-entry-notes{font-size:17px;padding:13px 16px}
+  #professionLedgerModal .pl-empty{font-size:18px;padding:34px}
+  #professionLedgerModal .pl-bottom-actions{padding:14px 20px;margin:0 -26px -24px}
+  #professionLedgerModal .pl-bottom-actions button{font-size:19px;padding:17px 12px}
+  #professionLedgerModal .pl-content>p{font-size:14px}
+
+  /* نافذة قائمة المعلمين */
+  #professionTeachersModal>div{max-width:860px}
+  #professionTeachersModal .pl-manager-head{padding:20px 26px}
+  #professionTeachersModal .pl-manager-head h3{font-size:24px}
+  #professionTeachersModal .pl-manager-head p{font-size:14px}
+  #professionTeachersModal .pl-manager-body{padding:24px 26px}
+  #professionTeachersModal .pl-manager-body p{font-size:15px}
+  #professionTeachersModal .pl-manager-body h4{font-size:18px}
+  #professionTeachersModal #professionTeachersList>div>div:first-child>div:first-child,
+  #professionTeachersModal #externalProfessionTeachersList>div>div:first-child>div:first-child{font-size:20px}
+  #professionTeachersModal #professionTeachersList>div>div:first-child>div:nth-child(2),
+  #professionTeachersModal #externalProfessionTeachersList>div>div:first-child>div:nth-child(2){font-size:15px}
+  #professionTeachersModal .pl-manager-body button{font-size:15px;padding:10px 16px}
+
+  /* نوافذ إضافة/تعديل بند أو دفعة */
+  #plItemFormModal>div,#plPaymentFormModal>div{max-width:640px}
+  #plItemFormModal h3,#plPaymentFormModal h3{font-size:22px}
+  #plItemFormModal label,#plPaymentFormModal label{font-size:15px}
+  #plItemFormModal input,#plItemFormModal select,#plItemFormModal textarea,
+  #plPaymentFormModal input,#plPaymentFormModal select,#plPaymentFormModal textarea{font-size:17px;padding:14px}
+  #plItemFormModal button,#plPaymentFormModal button{font-size:16px}
+}
+@media (min-width:1280px){
+  #professionLedgerModal .pl-shell{max-width:1320px}
+  #professionLedgerModal .pl-currency-total{font-size:40px}
+  #professionLedgerModal .pl-entry-name{font-size:24px}
+  #professionLedgerModal .pl-entry-details strong{font-size:23px}
+}
+</style>
 <div id="professionLedgerModal" class="hidden fixed inset-0 z-[80] modal-backdrop flex items-center justify-center p-2 sm:p-4">
  <div class="pl-shell">
   <div class="pl-ledger-head">
@@ -7617,7 +7835,6 @@ button:focus-visible, a:focus-visible {
     <div id="plPaymentsBody" class="pl-card-list"></div>
    </section>
    <p class="text-[11px] text-slate-500 text-center">دفتر مستقل للمعلم؛ لا يغيّر صندوق الورشة أو حركات المصروفات والإيرادات.</p>
-   <div class="pl-bottom-actions"><button type="button" class="add-payment" onclick="addProfessionLedgerPayment()">▣ إضافة دفعة</button><button type="button" class="add-item" onclick="addProfessionLedgerItem()">＋ إضافة كيّال</button></div>
   </div>
  </div>
 </div>
@@ -7771,7 +7988,29 @@ function togglePlCustomUnit() {
     const custom = document.getElementById('plItemUnit').value === 'custom';
     document.getElementById('plItemCustomUnit').classList.toggle('hidden', !custom);
 }
+function plLockSubmit(event){
+    const form = event.target;
+    const btn = form && form.querySelector ? form.querySelector('button[type="submit"]') : null;
+    if (!btn || btn.dataset.busy === '1') return null;
+    btn.dataset.busy = '1';
+    btn.dataset.label = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="pl-spin" aria-label="جارِ الحفظ"></span>';
+    return btn;
+}
+function plUnlockSubmit(btn){
+    if (!btn) return;
+    btn.dataset.busy = '0';
+    btn.disabled = false;
+    if (btn.dataset.label !== undefined) btn.innerHTML = btn.dataset.label;
+}
 async function saveProfessionLedgerItemForm(event) {
+    event.preventDefault();
+    const btn = plLockSubmit(event);
+    if (!btn) return; // حفظ جارٍ بالفعل: نمنع تكرار البند
+    try { await plSaveItemFormInner(event); } finally { plUnlockSubmit(btn); }
+}
+async function plSaveItemFormInner(event) {
     event.preventDefault();
     const ws = plCurrent(), teacher = document.getElementById('plTeacher')?.value;
     if (!ws || !teacher) return;
@@ -7826,6 +8065,12 @@ function openProfessionPaymentForm(index = null) {
 }
 async function saveProfessionLedgerPaymentForm(event) {
     event.preventDefault();
+    const btn = plLockSubmit(event);
+    if (!btn) return; // حفظ جارٍ بالفعل: نمنع تكرار الدفعة
+    try { await plSavePaymentFormInner(event); } finally { plUnlockSubmit(btn); }
+}
+async function plSavePaymentFormInner(event) {
+    event.preventDefault();
     const ws=plCurrent(), teacher=document.getElementById('plTeacher')?.value;
     if(!ws || !teacher)return;
     const amount=Number(document.getElementById('plPaymentAmount').value);
@@ -7856,7 +8101,40 @@ function importWorkshopProfessionPayments(){const ws=plCurrent(),t=document.getE
 function deleteProfessionLedgerPayment(i){const ws=plCurrent(),t=document.getElementById('plTeacher').value;if(!confirm('حذف الدفعة؟'))return;plLedger(ws,t).payments.splice(i,1);plSave(ws).then(renderProfessionLedger);}
 function plRate(date){const ws=plCurrent();const sourceWorkshops=plExternalMode?(appState.workshops||[]):[ws].filter(Boolean);const xs=sourceWorkshops.flatMap(w=>(w?.transactions||[]).filter(x=>x.type==='exchange'&&Number(x.rate)>0).map(x=>({date:x.date,rate:Number(x.rate)})));const d=new Date(date+'T12:00:00');const before=xs.filter(x=>x.date<=date&&((d-new Date(x.date+'T12:00:00'))/86400000)<=5).sort((a,b)=>b.date.localeCompare(a.date))[0],after=xs.filter(x=>x.date>=date&&((new Date(x.date+'T12:00:00')-d)/86400000)<=5).sort((a,b)=>a.date.localeCompare(b.date))[0];return before&&after?(before.rate+after.rate)/2:0;}
 function plRatePrompt(date){const auto=plRate(date);const mode=prompt(`سعر الصرف (ل.س لكل دولار):\nاترك الحقل فارغاً للحساب دون تحويل\nاكتب A للسعر التلقائي${auto?' (المقترح '+plFmt(auto,2)+')':' (لا يوجد سعر تلقائي كافٍ)'}\nأو أدخل السعر يدوياً:`,'');if(mode===null)return null;if(!mode.trim())return {rate:0,mode:'بدون تحويل'};if(mode.trim().toUpperCase()==='A')return auto>0?{rate:auto,mode:'تلقائي'}:{rate:0,mode:'بدون تحويل'};const n=Number(mode);return n>0?{rate:n,mode:'يدوي'}:null;}
-function printProfessionLedger(){const ws=plCurrent(),t=document.getElementById('plTeacher').value,l=plLedger(ws,t);if(!t)return;const date=todayISO(),choice=plRatePrompt(date);if(choice===null){showToast('تم إلغاء الطباعة','ℹ️');return;}const rate=choice.rate,mode=choice.mode,esc=s=>escapeHtml(s),fmt=(n,c)=>plFmt(n,c==='SYP'?0:2),money=(n,c)=>fmt(n,c)+(c==='SYP'?' ل.س':' $');const dueU=l.items.filter(x=>x.currency==='USD').reduce((a,x)=>a+Number(x.qty)*Number(x.price),0),dueS=l.items.filter(x=>x.currency==='SYP').reduce((a,x)=>a+Number(x.qty)*Number(x.price),0),paidU=l.payments.filter(x=>x.currency==='USD').reduce((a,x)=>a+Number(x.amount),0),paidS=l.payments.filter(x=>x.currency==='SYP').reduce((a,x)=>a+Number(x.amount),0),remU=dueU-paidU,remS=dueS-paidS,settleS=rate?remS+remU*rate:null,settleU=rate?remU+remS/rate:null;let rows='';for(const c of ['USD','SYP']){const arr=l.items.filter(x=>x.currency===c);rows+=c==='SYP'?'<tr class="currency-break"><td colspan="6"></td></tr>':'';rows+=arr.map(x=>`<tr><td>${esc(x.name)}</td><td>${fmt(x.qty,'USD')}</td><td>${esc(x.unit)}</td><td>${money(x.price,c)}</td><td>${c}</td><td>${money(x.qty*x.price,c)}</td></tr>`).join('')||`<tr><td colspan="6">لا توجد بنود</td></tr>`;rows+=`<tr class="subtotal"><td colspan="5">المجموع</td><td>${money(arr.reduce((a,x)=>a+x.qty*x.price,0),c)}</td></tr>`;}let pays='';for(const c of ['USD','SYP']){const arr=l.payments.filter(x=>x.currency===c);pays+=c==='SYP'?'<tr class="currency-break"><td colspan="3"></td></tr>':'';pays+=arr.map(x=>`<tr><td>${esc(x.date||'')}</td><td>${money(x.amount,c)}</td><td>${esc(x.notes||'—')}</td></tr>`).join('')||'<tr><td colspan="3">لا توجد دفعات</td></tr>';pays+=`<tr class="subtotal"><td>المجموع</td><td>${money(arr.reduce((a,x)=>a+x.amount,0),c)}</td><td></td></tr>`;}const settle=rate?`<div class="settle"><b>في حال التسديد:</b><p>بالليرة السورية: <b>${money(settleS,'SYP')}</b></p><p>بالدولار: <b>${money(settleU,'USD')}</b></p><div class="muted">سعر الصرف: ${plFmt(rate,2)} ل.س لكل دولار — ${mode}.</div></div>`:`<div class="settle"><b>الحساب بدون تحويل:</b><p>المتبقي بالدولار: <b>${money(remU,'USD')}</b></p><p>المتبقي بالليرة السورية: <b>${money(remS,'SYP')}</b></p></div>`;const w=window.open('','_blank');w.document.write(`<html dir="rtl"><meta charset="utf-8"><title>وصل كيّال ${esc(t)}</title><style>body{font-family:Arial;padding:25px;color:#172033}h2{text-align:center;margin:0 0 14px}.meta{background:#f1f5f9;padding:12px;border-radius:8px}table{width:100%;border-collapse:collapse;margin:10px 0 18px;font-size:13px}td,th{border:1px solid #94a3b8;padding:7px;text-align:center}.head th{background:#e2e8f0}.currency-break td{border-top:3px solid #334155;background:#fff;height:5px;padding:0}.subtotal td{background:#f1f5f9;font-weight:bold}.summary{border:1px solid #cbd5e1;border-radius:8px;padding:12px;margin-top:12px;line-height:2}.settle{margin-top:12px;padding:12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px}.settle p{margin:5px 0}.muted{font-size:11px;color:#64748b;margin-top:8px}@media print{body{padding:8mm}}</style><h2>كشف حساب معلم</h2><div class="meta">${plExternalMode?'معلم خارجي':'الورشة: '+esc(ws.name)}　 |　 المعلم: ${esc(t)}　 |　 التاريخ: ${date}</div><h3>البنود</h3><table><tr class="head"><th>البند</th><th>الكمية</th><th>الوحدة</th><th>سعر الوحدة</th><th>العملة</th><th>الإجمالي</th></tr>${rows}</table><h3>الدفعات</h3><table><tr class="head"><th>التاريخ</th><th>المبلغ</th><th>ملاحظات</th></tr>${pays}</table><div class="summary"><b>المتبقي:</b><br>بالدولار: <b>${money(remU,'USD')}</b><br>بالليرة السورية: <b>${money(remS,'SYP')}</b></div>${settle}</html>`);w.document.close();w.onload=()=>w.print();}
+function printProfessionLedger(){
+    const ws=plCurrent(),t=document.getElementById('plTeacher').value,l=plLedger(ws,t);
+    if(!t||!l)return;
+    const date=todayISO(),esc=s=>escapeHtml(s),fmt=(n,c)=>plFmt(n,c==='SYP'?0:2),money=(n,c)=>fmt(n,c)+(c==='SYP'?' ل.س':' $');
+    const sum=(arr,f)=>arr.reduce((a,x)=>a+f(x),0);
+    const itemsOf=c=>l.items.filter(x=>x.currency===c),paysOf=c=>l.payments.filter(x=>x.currency===c);
+    const dueOf=c=>sum(itemsOf(c),x=>Number(x.qty)*Number(x.price)),paidOf=c=>sum(paysOf(c),x=>Number(x.amount));
+    const hasU=dueOf('USD')!==0||paidOf('USD')!==0,hasS=dueOf('SYP')!==0||paidOf('SYP')!==0;
+    // العملة التي كيّالها ودفعاتها صفر لا تُطبع ولا تُسأل عن معادلها
+    let cur=['USD','SYP'].filter(c=>c==='USD'?hasU:hasS);
+    const both=cur.length===2;
+    if(!cur.length)cur=['USD','SYP'];
+    let rate=0,mode='';
+    if(both){const choice=plRatePrompt(date);if(choice===null){showToast('تم إلغاء الطباعة','ℹ️');return;}rate=choice.rate;mode=choice.mode;}
+    const remU=dueOf('USD')-paidOf('USD'),remS=dueOf('SYP')-paidOf('SYP');
+    const settleS=rate?remS+remU*rate:null,settleU=rate?remU+remS/rate:null;
+    let rows='';
+    cur.forEach((c,idx)=>{const arr=itemsOf(c);
+        rows+=idx>0?'<tr class="currency-break"><td colspan="6"></td></tr>':'';
+        rows+=arr.map(x=>`<tr><td>${esc(x.name)}</td><td>${fmt(x.qty,'USD')}</td><td>${esc(x.unit)}</td><td>${money(x.price,c)}</td><td>${c}</td><td>${money(x.qty*x.price,c)}</td></tr>`).join('')||`<tr><td colspan="6">لا توجد بنود</td></tr>`;
+        rows+=`<tr class="subtotal"><td colspan="5">المجموع</td><td>${money(sum(arr,x=>x.qty*x.price),c)}</td></tr>`;});
+    let pays='';
+    cur.forEach((c,idx)=>{const arr=paysOf(c);
+        pays+=idx>0?'<tr class="currency-break"><td colspan="3"></td></tr>':'';
+        pays+=arr.map(x=>`<tr><td>${esc(x.date||'')}</td><td>${money(x.amount,c)}</td><td>${esc(x.notes||'—')}</td></tr>`).join('')||'<tr><td colspan="3">لا توجد دفعات</td></tr>';
+        pays+=`<tr class="subtotal"><td>المجموع</td><td>${money(sum(arr,x=>x.amount),c)}</td><td></td></tr>`;});
+    const remLines=cur.map(c=>`${c==='USD'?'بالدولار':'بالليرة السورية'}: <b>${money(c==='USD'?remU:remS,c)}</b>`).join('<br>');
+    const settle=(both&&rate)?`<div class="settle"><b>في حال التسديد:</b><p>بالليرة السورية: <b>${money(settleS,'SYP')}</b></p><p>بالدولار: <b>${money(settleU,'USD')}</b></p><div class="muted">سعر الصرف: ${plFmt(rate,2)} ل.س لكل دولار — ${mode}.</div></div>`:'';
+    const phone=String(plExternalMode?(ws&&ws._external&&ws._external.phone)||'':getProfessionPhone(t)).trim();
+    const phoneHtml=phone?` — <bdi dir="ltr">${esc(phone)}</bdi>`:'';
+    const w=window.open('','_blank');
+    w.document.write(`<html dir="rtl"><meta charset="utf-8"><title>كشف حساب ${esc(t)}</title><style>@page{margin:10mm 12mm;@bottom-center{content:counter(page) " / " counter(pages);font-size:10px;color:#64748b}}body{font-family:Arial;padding:25px;color:#172033}h2{text-align:center;margin:0 0 14px}.meta{background:#f1f5f9;padding:12px;border-radius:8px}table{width:100%;border-collapse:collapse;margin:10px 0 18px;font-size:13px}tr{page-break-inside:avoid}thead{display:table-header-group}td,th{border:1px solid #94a3b8;padding:7px;text-align:center}.head th{background:#e2e8f0}.currency-break td{border-top:3px solid #334155;background:#fff;height:5px;padding:0}.subtotal td{background:#f1f5f9;font-weight:bold}.summary{border:1px solid #cbd5e1;border-radius:8px;padding:12px;margin-top:12px;line-height:2}.settle{margin-top:12px;padding:12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px}.settle p{margin:5px 0}.muted{font-size:11px;color:#64748b;margin-top:8px}@media print{body{padding:8mm}}</style><h2>كشف حساب</h2><div class="meta">${plExternalMode?'معلم خارجي':'الورشة: '+esc(ws.name)}　 |　 المعلم: ${esc(t)}${phoneHtml}　 |　 التاريخ: ${date}</div><h3>البنود</h3><table><tr class="head"><th>البند</th><th>الكمية</th><th>الوحدة</th><th>سعر الوحدة</th><th>العملة</th><th>الإجمالي</th></tr>${rows}</table><h3>الدفعات</h3><table><tr class="head"><th>التاريخ</th><th>المبلغ</th><th>ملاحظات</th></tr>${pays}</table><div class="summary"><b>المتبقي:</b><br>${remLines}</div>${settle}</html>`);
+    w.document.close();w.onload=()=>w.print();
+}
 
 function exportProfessionLedgerExcel(){
     const ws=plCurrent(),teacher=document.getElementById('plTeacher')?.value,l=plLedger(ws,teacher);
