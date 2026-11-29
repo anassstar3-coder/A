@@ -459,6 +459,27 @@ button:focus-visible, a:focus-visible {
 #exchangeModal input:focus { box-shadow: 0 0 0 3px rgba(99,102,241,.10); }
 </style>
 
+<style id="ledger-readability-and-print-spacing">
+/* وضوح تفاصيل الكيّال على الشاشات الكبيرة */
+@media (min-width: 768px){
+  #professionLedgerModal .pl-section-title h4{font-size:19px}
+  #professionLedgerModal .pl-section-title button{font-size:14px;padding:11px 17px}
+  #professionLedgerModal .pl-card-list{gap:14px}
+  #professionLedgerModal .pl-entry-card{padding:19px 21px;border-radius:20px}
+  #professionLedgerModal .pl-entry-name{font-size:18px;line-height:1.65}
+  #professionLedgerModal .pl-entry-number{min-width:31px;height:31px;font-size:13px;border-radius:10px}
+  #professionLedgerModal .pl-icon-action{width:39px;height:39px}
+  #professionLedgerModal .pl-entry-details{margin-top:13px;padding:15px 17px;gap:14px}
+  #professionLedgerModal .pl-entry-details small{font-size:13px;margin-bottom:6px}
+  #professionLedgerModal .pl-entry-details strong{font-size:16px;line-height:1.5}
+  #professionLedgerModal .pl-entry-details .total strong{padding:7px 11px}
+  #professionLedgerModal .pl-entry-notes{font-size:14px;padding:11px 14px}
+  #professionLedgerModal .pl-currency-title{font-size:17px}
+  #professionLedgerModal .pl-currency-total{font-size:25px}
+  #professionLedgerModal .pl-currency-meta>div{font-size:15px}
+  #professionLedgerModal .pl-currency-meta b{font-size:17px}
+}
+</style>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -6210,7 +6231,7 @@ button:focus-visible, a:focus-visible {
                     </table>
                 </div>
 
-                <table style="width:100%; border-collapse:separate; border-spacing:10px 0; margin:0 -10px 14px -10px;">
+                <table style="width:100%; border-collapse:separate !important; border-spacing:16px 0 !important; margin:0 -16px 14px -16px; width:calc(100% + 32px); table-layout:fixed;">
                     <tr>
                         ${summaryTableRowHtml}
                     </tr>
@@ -7837,9 +7858,103 @@ function plRate(date){const ws=plCurrent();const sourceWorkshops=plExternalMode?
 function plRatePrompt(date){const auto=plRate(date);const mode=prompt(`سعر الصرف (ل.س لكل دولار):\nاترك الحقل فارغاً للحساب دون تحويل\nاكتب A للسعر التلقائي${auto?' (المقترح '+plFmt(auto,2)+')':' (لا يوجد سعر تلقائي كافٍ)'}\nأو أدخل السعر يدوياً:`,'');if(mode===null)return null;if(!mode.trim())return {rate:0,mode:'بدون تحويل'};if(mode.trim().toUpperCase()==='A')return auto>0?{rate:auto,mode:'تلقائي'}:{rate:0,mode:'بدون تحويل'};const n=Number(mode);return n>0?{rate:n,mode:'يدوي'}:null;}
 function printProfessionLedger(){const ws=plCurrent(),t=document.getElementById('plTeacher').value,l=plLedger(ws,t);if(!t)return;const date=todayISO(),choice=plRatePrompt(date);if(choice===null){showToast('تم إلغاء الطباعة','ℹ️');return;}const rate=choice.rate,mode=choice.mode,esc=s=>escapeHtml(s),fmt=(n,c)=>plFmt(n,c==='SYP'?0:2),money=(n,c)=>fmt(n,c)+(c==='SYP'?' ل.س':' $');const dueU=l.items.filter(x=>x.currency==='USD').reduce((a,x)=>a+Number(x.qty)*Number(x.price),0),dueS=l.items.filter(x=>x.currency==='SYP').reduce((a,x)=>a+Number(x.qty)*Number(x.price),0),paidU=l.payments.filter(x=>x.currency==='USD').reduce((a,x)=>a+Number(x.amount),0),paidS=l.payments.filter(x=>x.currency==='SYP').reduce((a,x)=>a+Number(x.amount),0),remU=dueU-paidU,remS=dueS-paidS,settleS=rate?remS+remU*rate:null,settleU=rate?remU+remS/rate:null;let rows='';for(const c of ['USD','SYP']){const arr=l.items.filter(x=>x.currency===c);rows+=c==='SYP'?'<tr class="currency-break"><td colspan="6"></td></tr>':'';rows+=arr.map(x=>`<tr><td>${esc(x.name)}</td><td>${fmt(x.qty,'USD')}</td><td>${esc(x.unit)}</td><td>${money(x.price,c)}</td><td>${c}</td><td>${money(x.qty*x.price,c)}</td></tr>`).join('')||`<tr><td colspan="6">لا توجد بنود</td></tr>`;rows+=`<tr class="subtotal"><td colspan="5">المجموع</td><td>${money(arr.reduce((a,x)=>a+x.qty*x.price,0),c)}</td></tr>`;}let pays='';for(const c of ['USD','SYP']){const arr=l.payments.filter(x=>x.currency===c);pays+=c==='SYP'?'<tr class="currency-break"><td colspan="3"></td></tr>':'';pays+=arr.map(x=>`<tr><td>${esc(x.date||'')}</td><td>${money(x.amount,c)}</td><td>${esc(x.notes||'—')}</td></tr>`).join('')||'<tr><td colspan="3">لا توجد دفعات</td></tr>';pays+=`<tr class="subtotal"><td>المجموع</td><td>${money(arr.reduce((a,x)=>a+x.amount,0),c)}</td><td></td></tr>`;}const settle=rate?`<div class="settle"><b>في حال التسديد:</b><p>بالليرة السورية: <b>${money(settleS,'SYP')}</b></p><p>بالدولار: <b>${money(settleU,'USD')}</b></p><div class="muted">سعر الصرف: ${plFmt(rate,2)} ل.س لكل دولار — ${mode}.</div></div>`:`<div class="settle"><b>الحساب بدون تحويل:</b><p>المتبقي بالدولار: <b>${money(remU,'USD')}</b></p><p>المتبقي بالليرة السورية: <b>${money(remS,'SYP')}</b></p></div>`;const w=window.open('','_blank');w.document.write(`<html dir="rtl"><meta charset="utf-8"><title>وصل كيّال ${esc(t)}</title><style>body{font-family:Arial;padding:25px;color:#172033}h2{text-align:center;margin:0 0 14px}.meta{background:#f1f5f9;padding:12px;border-radius:8px}table{width:100%;border-collapse:collapse;margin:10px 0 18px;font-size:13px}td,th{border:1px solid #94a3b8;padding:7px;text-align:center}.head th{background:#e2e8f0}.currency-break td{border-top:3px solid #334155;background:#fff;height:5px;padding:0}.subtotal td{background:#f1f5f9;font-weight:bold}.summary{border:1px solid #cbd5e1;border-radius:8px;padding:12px;margin-top:12px;line-height:2}.settle{margin-top:12px;padding:12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px}.settle p{margin:5px 0}.muted{font-size:11px;color:#64748b;margin-top:8px}@media print{body{padding:8mm}}</style><h2>كشف حساب معلم</h2><div class="meta">${plExternalMode?'معلم خارجي':'الورشة: '+esc(ws.name)}　 |　 المعلم: ${esc(t)}　 |　 التاريخ: ${date}</div><h3>البنود</h3><table><tr class="head"><th>البند</th><th>الكمية</th><th>الوحدة</th><th>سعر الوحدة</th><th>العملة</th><th>الإجمالي</th></tr>${rows}</table><h3>الدفعات</h3><table><tr class="head"><th>التاريخ</th><th>المبلغ</th><th>ملاحظات</th></tr>${pays}</table><div class="summary"><b>المتبقي:</b><br>بالدولار: <b>${money(remU,'USD')}</b><br>بالليرة السورية: <b>${money(remS,'SYP')}</b></div>${settle}</html>`);w.document.close();w.onload=()=>w.print();}
 
-function exportProfessionLedgerExcel(){const ws=plCurrent(),t=document.getElementById('plTeacher').value,l=plLedger(ws,t);if(!t)return;if(typeof XLSX==='undefined'){showToast('مكتبة Excel غير جاهزة','⚠️');return;}const a=[['كشف حساب كيّال المعلم'],['المعلم',t],['الورشة',ws.name],['تاريخ التصدير',todayISO()],[],['البنود بالدولار'],['البند','الكمية','الوحدة','سعر الوحدة','الإجمالي','ملاحظات']];const itemRanges={};for(const c of ['USD','SYP']){if(c==='SYP')a.push([],['البنود بالليرة السورية'],['البند','الكمية','الوحدة','سعر الوحدة','الإجمالي','ملاحظات']);const head=a.length+1,start=head+1,items=l.items.filter(x=>x.currency===c);items.forEach(x=>{const r=a.length+1;a.push([x.name,Number(x.qty)||0,x.unit,Number(x.price)||0,{f:`B${r}*D${r}`},x.notes||'']);});const end=a.length;a.push(['مجموع '+(c==='USD'?'الدولار':'الليرة السورية'),'','','',{f:items.length?`SUM(E${start}:E${end})`:'0'},'']);itemRanges[c]={totalRow:a.length};}
-a.push([],['الدفعات بالدولار'],['التاريخ','المبلغ','ملاحظات']);const payRanges={};for(const c of ['USD','SYP']){if(c==='SYP')a.push([],['الدفعات بالليرة السورية'],['التاريخ','المبلغ','ملاحظات']);const start=a.length+1,items=l.payments.filter(x=>x.currency===c);items.forEach(x=>a.push([x.date||'',Number(x.amount)||0,x.notes||'']));const end=a.length;a.push(['مجموع '+(c==='USD'?'الدولار':'الليرة السورية'),{f:items.length?`SUM(B${start}:B${end})`:'0'},'']);payRanges[c]={totalRow:a.length};}
-a.push([],['ملخص الحساب'],['البيان','الدولار','الليرة السورية'],['إجمالي البنود',{f:`E${itemRanges.USD.totalRow}`},{f:`E${itemRanges.SYP.totalRow}`}],['إجمالي الدفعات',{f:`B${payRanges.USD.totalRow}`},{f:`B${payRanges.SYP.totalRow}`}],['المتبقي',{f:`B${itemRanges.USD.totalRow}-B${payRanges.USD.totalRow}`},{f:`C${itemRanges.SYP.totalRow}-B${payRanges.SYP.totalRow}`}]);const wb=XLSX.utils.book_new(),sh=XLSX.utils.aoa_to_sheet(a);sh['!cols']=[{wch:30},{wch:17},{wch:18},{wch:18},{wch:20},{wch:32}];sh['!freeze']={xSplit:0,ySplit:6};for(const cell of Object.keys(sh)){if(cell[0]==='!')continue;const m=cell.match(/^([A-Z]+)(\d+)$/);if(m&&['B','D','E'].includes(m[1])&&sh[cell].t==='n')sh[cell].z='#,##0.##';}XLSX.utils.book_append_sheet(wb,sh,'كشف الكيّال');wb.Props={Title:`كشف كيّال ${t}`,Subject:ws.name,Author:'إدارة الورشة'};XLSX.writeFile(wb,`كيال_${t}_${ws.name}.xlsx`);}
+function exportProfessionLedgerExcel(){
+    const ws=plCurrent(),teacher=document.getElementById('plTeacher')?.value,l=plLedger(ws,teacher);
+    if(!ws||!teacher)return;
+    if(typeof XLSX==='undefined'){showToast('مكتبة Excel غير جاهزة','⚠️');return;}
+    const wb=XLSX.utils.book_new(),a=[];
+    const rowMeta={title:[],section:[],header:[],subtotal:[],summaryHeader:[],summaryTotal:[],summaryRemain:[]};
+    const itemRanges={},payRanges={};
+    const push=(values,kind)=>{a.push(values);if(kind)rowMeta[kind].push(a.length);return a.length;};
+    push(['كشف حساب كيّال المعلم'],'title');
+    push(['المعلم',teacher,'الورشة',ws.name||'—']);
+    push(['تاريخ التصدير',todayISO(),'عدد البنود',l.items.length,'عدد الدفعات',l.payments.length]);
+    push([]);
+    for(const c of ['USD','SYP']){
+        push([c==='USD'?'البنود بالدولار الأمريكي':'البنود بالليرة السورية'],'section');
+        push(['البند','الكمية','الوحدة','سعر الوحدة','الإجمالي','ملاحظات'],'header');
+        const items=l.items.filter(x=>x.currency===c),first=a.length+1;
+        items.forEach(x=>{
+            const r=a.length+1,qty=Number(x.qty)||0,price=Number(x.price)||0;
+            push([x.name||'—',qty,x.unit||'—',price,{f:`B${r}*D${r}`,v:qty*price},x.notes||'']);
+        });
+        const last=a.length,total=items.reduce((sum,x)=>sum+(Number(x.qty)||0)*(Number(x.price)||0),0);
+        const totalRow=push(['مجموع '+(c==='USD'?'الدولار':'الليرة السورية'),'','','',{f:items.length?`SUM(E${first}:E${last})`:'0',v:total},''],'subtotal');
+        itemRanges[c]={totalRow,total,startRow:first,endRow:last};
+        push([]);
+    }
+    for(const c of ['USD','SYP']){
+        push([c==='USD'?'الدفعات بالدولار الأمريكي':'الدفعات بالليرة السورية'],'section');
+        push(['التاريخ','المبلغ','ملاحظات'],'header');
+        const items=l.payments.filter(x=>x.currency===c),first=a.length+1;
+        items.forEach(x=>push([x.date||'—',Number(x.amount)||0,x.notes||'']));
+        const last=a.length,total=items.reduce((sum,x)=>sum+(Number(x.amount)||0),0);
+        const totalRow=push(['مجموع '+(c==='USD'?'الدولار':'الليرة السورية'),{f:items.length?`SUM(B${first}:B${last})`:'0',v:total},''],'subtotal');
+        payRanges[c]={totalRow,total,startRow:first,endRow:last};
+        push([]);
+    }
+    push(['ملخص الحساب'],'section');
+    push(['البيان','الدولار الأمريكي ($)','الليرة السورية (ل.س)'],'summaryHeader');
+    push(['إجمالي البنود',{f:`E${itemRanges.USD.totalRow}`,v:itemRanges.USD.total},{f:`E${itemRanges.SYP.totalRow}`,v:itemRanges.SYP.total}],'summaryTotal');
+    push(['إجمالي الدفعات',{f:`B${payRanges.USD.totalRow}`,v:payRanges.USD.total},{f:`B${payRanges.SYP.totalRow}`,v:payRanges.SYP.total}],'summaryTotal');
+    push(['المتبقي',{f:`E${itemRanges.USD.totalRow}-B${payRanges.USD.totalRow}`,v:itemRanges.USD.total-payRanges.USD.total},{f:`E${itemRanges.SYP.totalRow}-B${payRanges.SYP.totalRow}`,v:itemRanges.SYP.total-payRanges.SYP.total}],'summaryRemain');
+
+    const sh=XLSX.utils.aoa_to_sheet(a);
+    sh['!cols']=[{wch:34},{wch:17},{wch:20},{wch:19},{wch:21},{wch:36}];
+    sh['!views']=[{rightToLeft:true,showGridLines:false}];
+    sh['!freeze']={xSplit:0,ySplit:3};
+    sh['!merges']=[{s:{r:0,c:0},e:{r:0,c:5}}];
+    const border={top:{style:'thin',color:{rgb:'FFD7DEE8'}},bottom:{style:'thin',color:{rgb:'FFD7DEE8'}},left:{style:'thin',color:{rgb:'FFD7DEE8'}},right:{style:'thin',color:{rgb:'FFD7DEE8'}}};
+    const fill=(rgb)=>({patternType:'solid',fgColor:{rgb}});
+    const applyRow=(r,style)=>{
+        for(let c=0;c<6;c++){
+            const ref=XLSX.utils.encode_cell({r:r-1,c});
+            if(!sh[ref])sh[ref]={t:'s',v:''};
+            sh[ref].s={...style,border,alignment:{horizontal:c===0?'right':'center',vertical:'center',wrapText:true}};
+        }
+    };
+    const titleStyle={font:{name:'Arial',sz:18,bold:true,color:{rgb:'FFFFC857'}},fill:fill('FF14213D'),alignment:{horizontal:'center',vertical:'center'}};
+    const sectionStyle={font:{name:'Arial',sz:13,bold:true,color:{rgb:'FFFFFFFF'}},fill:fill('FF1E3A8A')};
+    const headerStyle={font:{name:'Arial',sz:11,bold:true,color:{rgb:'FFFFFFFF'}},fill:fill('FF334155')};
+    const subtotalStyle={font:{name:'Arial',sz:11,bold:true,color:{rgb:'FF0F172A'}},fill:fill('FFDBEAFE')};
+    const summaryHeaderStyle={font:{name:'Arial',sz:12,bold:true,color:{rgb:'FFFFFFFF'}},fill:fill('FF0F766E')};
+    const summaryTotalStyle={font:{name:'Arial',sz:11,bold:true,color:{rgb:'FF064E3B'}},fill:fill('FFECFDF5')};
+    const summaryRemainStyle={font:{name:'Arial',sz:12,bold:true,color:{rgb:'FF1E3A8A'}},fill:fill('FFDBEAFE')};
+    rowMeta.title.forEach(r=>{applyRow(r,titleStyle);sh['!rows']??=[];sh['!rows'][r-1]={hpt:34};});
+    rowMeta.section.forEach(r=>{applyRow(r,sectionStyle);sh['!rows']??=[];sh['!rows'][r-1]={hpt:25};sh['!merges'].push({s:{r:r-1,c:0},e:{r:r-1,c:5}});});
+    rowMeta.header.forEach(r=>{applyRow(r,headerStyle);sh['!rows']??=[];sh['!rows'][r-1]={hpt:24};});
+    rowMeta.subtotal.forEach(r=>{applyRow(r,subtotalStyle);sh['!rows']??=[];sh['!rows'][r-1]={hpt:23};});
+    rowMeta.summaryHeader.forEach(r=>applyRow(r,summaryHeaderStyle));
+    rowMeta.summaryTotal.forEach(r=>applyRow(r,summaryTotalStyle));
+    rowMeta.summaryRemain.forEach(r=>applyRow(r,summaryRemainStyle));
+    // Style detail rows, keep currencies separated, and show formulas with readable number formats.
+    for(let r=1;r<=a.length;r++){
+        for(let c=0;c<6;c++){
+            const ref=XLSX.utils.encode_cell({r:r-1,c}),cell=sh[ref];
+            if(!cell)continue;
+            if(!cell.s)cell.s={font:{name:'Arial',sz:10,color:{rgb:'FF1F2937'}},alignment:{horizontal:c===0?'right':'center',vertical:'center',wrapText:true},border};
+            if([1,3,4].includes(c)&&cell.t==='n')cell.z='#,##0.00;[Red]-#,##0.00;–';
+        }
+        if(sh[XLSX.utils.encode_cell({r:r-1,c:1})]?.t==='n')sh['!rows']??=[],sh['!rows'][r-1]??={hpt:22};
+    }
+    // Currency-specific number formats: SYP values are whole amounts.
+    for(const c of ['USD','SYP']){
+        const fmt=c==='SYP'?'#,##0;[Red]-#,##0;–':'#,##0.00;[Red]-#,##0.00;–';
+        for(let r=itemRanges[c].startRow;r<=itemRanges[c].totalRow;r++){
+            for(const col of ['B','D','E']){const cell=sh[`${col}${r}`];if(cell&&cell.t==='n')cell.z=fmt;}
+        }
+        for(let r=payRanges[c].startRow;r<=payRanges[c].totalRow;r++){
+            const cell=sh[`B${r}`];if(cell&&cell.t==='n')cell.z=fmt;
+        }
+    }
+    // Summary values and cached results are calculated in the same currency only.
+    const summaryStart=a.length-3;
+    ['B','C'].forEach((col,i)=>{for(let k=0;k<3;k++){const cell=sh[`${col}${summaryStart+1+k}`];if(cell)cell.z=i===0?'#,##0.00;[Red]-#,##0.00;–':'#,##0;[Red]-#,##0;–';}});
+    XLSX.utils.book_append_sheet(wb,sh,'كشف الكيّال');
+    wb.Props={Title:`كشف حساب كيّال ${teacher}`,Subject:ws.name||'الورشة',Author:'إدارة الورشة'};
+    const safe=(v)=>String(v||'').replace(/[\\/:*?"<>|]/g,'_').slice(0,50);
+    XLSX.writeFile(wb,`كيال_${safe(teacher)}_${safe(ws.name)}.xlsx`);
+}
 
 </script>
 
