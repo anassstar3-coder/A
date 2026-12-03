@@ -561,6 +561,9 @@ button:focus-visible, a:focus-visible {
                     <span>تسجيل الدخول إلى النظام</span>
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
                 </button>
+                <div class="text-center pt-1">
+                    <button type="button" onclick="openForgotPasswordModal()" class="text-xs font-extrabold text-indigo-600 hover:text-indigo-800 underline underline-offset-4">نسيت كلمة المرور؟</button>
+                </div>
             </form>
         </div>
     </div>
@@ -623,6 +626,12 @@ button:focus-visible, a:focus-visible {
                                 </button>
                                 <button id="btnCloudHostKeyHeader" onclick="requestCloudHostKeyModal()" title="تغيير مفتاح الموقع السحابي المضيف" class="admin-menu-item">
                                     <svg class="ic"><use href="#ic-cloud"/></svg><span>مفتاح السحابة</span>
+                                </button>
+                                <button id="btnAuditLog" onclick="openAuditLogModal()" class="hidden admin-menu-item">
+                                    <svg class="ic"><use href="#ic-history"/></svg><span>سجل التعديلات</span>
+                                </button>
+                                <button id="btnRecoveryCode" onclick="openRecoveryCodeModal()" class="hidden admin-menu-item">
+                                    <svg class="ic"><use href="#ic-keyround"/></svg><span>رمز استعادة كلمة المرور</span>
                                 </button>
                                 <button id="btnBackupReset" onclick="openBackupModal()" class="admin-menu-item admin-menu-warn">
                                     <svg class="ic"><use href="#ic-database"/></svg><span>الأرشيف والتصفير</span>
@@ -912,6 +921,11 @@ button:focus-visible, a:focus-visible {
                                     class="px-3 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-extrabold shadow-sm transition flex items-center gap-1.5">
                                     <span>📄</span>
                                     <span>تصدير PDF (A4)</span>
+                                </button>
+                                <button onclick="handlePrintOrPdfRequest('share')"
+                                    class="px-3 py-1.5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-extrabold shadow-sm transition flex items-center gap-1.5">
+                                    <svg class="ic"><use href="#ic-chat"/></svg>
+                                    <span>واتساب</span>
                                 </button>
                                 <button onclick="handlePrintOrPdfRequest('print')"
                                     class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-extrabold shadow-sm transition flex items-center gap-1.5">
@@ -1684,7 +1698,7 @@ button:focus-visible, a:focus-visible {
                             </div>
                             <div>
                                 <label class="block text-[11px] font-extrabold text-slate-700 mb-1">كلمة المرور *</label>
-                                <input type="text" id="adminPasswordInput" required
+                                <input type="password" id="adminPasswordInput" autocomplete="new-password"
                                     class="w-full px-3 py-2 rounded-xl border border-indigo-300 text-xs sm:text-sm font-bold bg-white">
                             </div>
                             <div>
@@ -1916,6 +1930,91 @@ button:focus-visible, a:focus-visible {
     </div>
 
     <!-- CUSTOM CONFIRMATION MODAL -->
+    <!-- ===== سجل التعديلات ===== -->
+    <div id="auditLogModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-3xl w-full shadow-2xl border-2 border-indigo-200 overflow-hidden my-auto text-slate-800">
+            <div class="bg-gradient-to-l from-indigo-950 to-slate-900 px-4 sm:px-5 py-3.5 sm:py-4 text-white flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <h3 class="text-sm sm:text-lg font-black flex items-center gap-1.5"><svg class="ic"><use href="#ic-history"/></svg><span>سجل التعديلات</span></h3>
+                    <p class="text-[10.5px] sm:text-[11px] font-bold text-indigo-200 mt-0.5">من عدّل، وبأي ورشة، ومتى (التاريخ والساعة)</p>
+                </div>
+                <button type="button" onclick="closeModal('auditLogModal')" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center font-black shrink-0">✕</button>
+            </div>
+            <div class="p-3.5 sm:p-5 space-y-3 max-h-[82vh] overflow-y-auto">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <select id="auditFilterUser" onchange="renderAuditLog()" class="px-3 py-2.5 rounded-xl border-2 border-slate-200 text-xs font-bold bg-slate-50"></select>
+                    <select id="auditFilterWs" onchange="renderAuditLog()" class="px-3 py-2.5 rounded-xl border-2 border-slate-200 text-xs font-bold bg-slate-50"></select>
+                    <input id="auditFilterText" oninput="renderAuditLog()" type="text" placeholder="بحث في التفاصيل..." class="px-3 py-2.5 rounded-xl border-2 border-slate-200 text-xs font-bold bg-slate-50">
+                </div>
+                <div id="auditLogCount" class="text-[11px] font-extrabold text-slate-500"></div>
+                <div id="auditLogList" class="space-y-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== رمز استعادة كلمة المرور (للمدير) ===== -->
+    <div id="recoveryCodeModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border-2 border-amber-200 overflow-hidden my-auto text-slate-800">
+            <div class="bg-gradient-to-l from-amber-900 to-slate-900 px-4 py-3.5 text-white flex items-center justify-between gap-2">
+                <h3 class="text-sm sm:text-base font-black flex items-center gap-1.5"><svg class="ic"><use href="#ic-keyround"/></svg><span>رمز استعادة كلمة المرور</span></h3>
+                <button type="button" onclick="closeModal('recoveryCodeModal')" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center font-black shrink-0">✕</button>
+            </div>
+            <div class="p-4 sm:p-5 space-y-3.5">
+                <p class="text-xs font-bold text-slate-600 leading-relaxed">إذا نسيت كلمة المرور تدخل بهذا الرمز من شاشة الدخول (نسيت كلمة المرور؟) وتضع كلمة جديدة، وكل بياناتك تبقى كما هي. الرمز يُستخدم مرة واحدة ثم يُنشأ لك رمز جديد.</p>
+                <div id="recoveryStatus" class="text-xs font-black"></div>
+                <div id="recoveryGenArea" class="space-y-2.5">
+                    <label class="block text-xs font-extrabold text-slate-700">كلمة مرور المدير الحالية (للتأكيد)</label>
+                    <input type="password" id="recoveryAuthPass" autocomplete="current-password" class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-amber-500 focus:outline-none text-sm font-bold bg-slate-50">
+                    <div id="recoveryError" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-extrabold text-center"></div>
+                    <button type="button" id="btnGenerateRecovery" onclick="generateRecoveryCode()" class="w-full py-3 rounded-2xl bg-amber-600 hover:bg-amber-700 text-white font-black text-sm shadow">إنشاء رمز استعادة جديد</button>
+                </div>
+                <div id="recoveryShowArea" class="hidden space-y-3">
+                    <div class="rounded-2xl bg-slate-900 p-4 text-center">
+                        <div class="text-[11px] font-bold text-amber-300 mb-1.5">رمز الاستعادة — يظهر مرة واحدة فقط</div>
+                        <div id="recoveryCodeValue" dir="ltr" class="text-xl sm:text-2xl font-black tracking-widest text-white select-all" style="font-family:ui-monospace,monospace"></div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="copyRecoveryCode()" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-black">نسخ</button>
+                        <button type="button" onclick="downloadRecoveryCode()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black">تنزيل كملف</button>
+                    </div>
+                    <p class="text-[11px] font-bold text-rose-700 leading-relaxed">احتفظ به الآن بمكان آمن (ملف على جهازك أو ورقة). لن يظهر مرة ثانية، ومن يملكه يستطيع تغيير كلمة المرور.</p>
+                    <button type="button" onclick="closeModal('recoveryCodeModal')" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black">حفظته، إغلاق</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== نسيت كلمة المرور (شاشة الدخول) ===== -->
+    <div id="forgotPasswordModal" class="hidden fixed inset-0 z-[95] modal-backdrop flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border-2 border-indigo-200 overflow-hidden my-auto text-slate-800">
+            <div class="bg-gradient-to-l from-indigo-950 to-slate-900 px-4 py-3.5 text-white flex items-center justify-between gap-2">
+                <h3 class="text-sm sm:text-base font-black flex items-center gap-1.5"><svg class="ic"><use href="#ic-keyround"/></svg><span>استعادة كلمة المرور</span></h3>
+                <button type="button" onclick="closeModal('forgotPasswordModal')" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center font-black shrink-0">✕</button>
+            </div>
+            <form id="fpForm" onsubmit="submitForgotPassword(event)" class="p-4 sm:p-5 space-y-3">
+                <p class="text-[11px] font-bold text-slate-500 leading-relaxed">للمدير الأساسي: أدخل رمز الاستعادة الذي حفظته. إذا كنت مستخدماً فرعياً اطلب من المدير تغيير كلمة مرورك.</p>
+                <input type="text" id="fpUsername" required autocomplete="username" placeholder="اسم المستخدم" class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-indigo-600 focus:outline-none text-sm font-bold bg-slate-50">
+                <input type="text" id="fpCode" required dir="ltr" autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX-XXXX" class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-indigo-600 focus:outline-none text-sm font-black tracking-widest text-center bg-slate-50" style="font-family:ui-monospace,monospace">
+                <input type="password" id="fpNewPass" required autocomplete="new-password" placeholder="كلمة المرور الجديدة" class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-indigo-600 focus:outline-none text-sm font-bold bg-slate-50">
+                <input type="password" id="fpNewPass2" required autocomplete="new-password" placeholder="تأكيد كلمة المرور الجديدة" class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-indigo-600 focus:outline-none text-sm font-bold bg-slate-50">
+                <div id="fpError" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-extrabold text-center"></div>
+                <button type="submit" id="fpSubmitBtn" class="w-full py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white font-black text-sm shadow-lg flex items-center justify-center gap-2">تغيير كلمة المرور</button>
+            </form>
+            <div id="fpDoneArea" class="hidden p-4 sm:p-5 space-y-3">
+                <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-black text-center">تم تغيير كلمة المرور بنجاح</div>
+                <div class="rounded-2xl bg-slate-900 p-4 text-center">
+                    <div class="text-[11px] font-bold text-amber-300 mb-1.5">رمز الاستعادة الجديد — احفظه الآن (الرمز القديم بطل)</div>
+                    <div id="fpNewCode" dir="ltr" class="text-xl font-black tracking-widest text-white select-all" style="font-family:ui-monospace,monospace"></div>
+                </div>
+                <div class="flex gap-2">
+                    <button type="button" onclick="fpCopyNewCode()" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-black">نسخ</button>
+                    <button type="button" onclick="fpDownloadNewCode()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black">تنزيل كملف</button>
+                </div>
+                <button type="button" onclick="fpEnterNow()" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm">الدخول إلى النظام الآن</button>
+            </div>
+        </div>
+    </div>
+
     <div id="customConfirmModal" class="hidden fixed inset-0 z-[70] modal-backdrop flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-sm w-full shadow-2xl border-2 border-slate-200 p-5 text-center space-y-4 text-slate-800">
             <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl mx-auto font-black">⚠️</div>
@@ -2004,13 +2103,15 @@ button:focus-visible, a:focus-visible {
                 fullName: '',
                 phone: '',
                 companyName: '',
-                companyLogo: ''
+                companyLogo: '',
+                recovery: null
             },
             subUsers: [],
             workshops: [],
             deletedWorkshops: [],
             professionCategories: [],
             professionPhones: {},
+            auditLog: [],
             externalProfessionLedgers: []
         };
 
@@ -2127,7 +2228,7 @@ button:focus-visible, a:focus-visible {
                 ? String(appState.admin.password).trim()
                 : '123';
 
-            if (!enteredPass || enteredPass !== expectedPass) {
+            if (!enteredPass || !window.__pwMatches(expectedPass, enteredPass)) {
                 showToast('❌ كلمة مرور المدير غير صحيحة! لا يمكن تعديل مفتاح السحابة.', '🔒');
                 document.getElementById('cloudHostAuthPasswordInput').value = '';
                 document.getElementById('cloudHostAuthPasswordInput').focus();
@@ -2521,6 +2622,7 @@ button:focus-visible, a:focus-visible {
             let adminPhone = isValidCredentialStr(appState.admin?.phone) ? appState.admin.phone : '';
             let adminCompanyName = isValidCredentialStr(appState.admin?.companyName) ? appState.admin.companyName : '';
             let adminCompanyLogo = isValidCredentialStr(appState.admin?.companyLogo) ? appState.admin.companyLogo : '';
+            let adminRecovery = (appState.admin && appState.admin.recovery && appState.admin.recovery.h) ? appState.admin.recovery : null;
 
             if (raw && raw.admin) {
                 const candU = raw.admin.username ?? raw.admin.user;
@@ -2535,6 +2637,7 @@ button:focus-visible, a:focus-visible {
                 if (isValidCredentialStr(candPh)) adminPhone = String(candPh).trim();
                 if (isValidCredentialStr(candC)) adminCompanyName = String(candC).trim();
                 if (typeof candLogo === 'string') adminCompanyLogo = candLogo.trim();
+                if (raw.admin.recovery && typeof raw.admin.recovery === 'object' && raw.admin.recovery.h && raw.admin.recovery.s) adminRecovery = { s: String(raw.admin.recovery.s), h: String(raw.admin.recovery.h), at: Number(raw.admin.recovery.at) || 0 };
             } else if (raw && (raw.adminUser || raw.adminUsername || raw.adminPass || raw.adminPassword)) {
                 const candU = raw.adminUser ?? raw.adminUsername;
                 const candP = raw.adminPass ?? raw.adminPassword;
@@ -2607,12 +2710,14 @@ button:focus-visible, a:focus-visible {
                     fullName: adminFullName,
                     phone: adminPhone,
                     companyName: adminCompanyName,
-                    companyLogo: adminCompanyLogo
+                    companyLogo: adminCompanyLogo,
+                    recovery: adminRecovery
                 },
                 subUsers: subUsersArr,
                 workshops: workshopsArr,
                 deletedWorkshops: validDeletedWorkshops,
                 professionCategories,
+                auditLog: Array.isArray(raw?.auditLog) ? raw.auditLog.filter(e => e && typeof e === 'object' && e.t).slice(-500) : (Array.isArray(appState.auditLog) ? appState.auditLog : []),
                 professionPhones: (() => {
                     const src = (raw && raw.professionPhones && typeof raw.professionPhones === 'object' && !Array.isArray(raw.professionPhones)) ? raw.professionPhones
                         : ((appState.professionPhones && typeof appState.professionPhones === 'object' && !Array.isArray(appState.professionPhones)) ? appState.professionPhones : {});
@@ -2905,6 +3010,7 @@ button:focus-visible, a:focus-visible {
             isSavingToCloud = true;
             updateCloudStatusUI(true, 'جاري الحفظ بالسحابة...');
             try {
+                try { if (typeof auditCaptureChanges === 'function') auditCaptureChanges(); } catch (auditErr) { console.warn('audit skipped', auditErr); }
                 const fullBytes = new TextEncoder().encode(JSON.stringify(appState)).length;
                 const keepTxsInMaster = fullBytes < 800000;
 
@@ -2915,8 +3021,10 @@ button:focus-visible, a:focus-visible {
                         fullName: String(appState.admin.fullName || '').trim(),
                         phone: String(appState.admin.phone || '').trim(),
                         companyName: String(appState.admin.companyName || '').trim(),
-                        companyLogo: String(appState.admin.companyLogo || '').trim()
+                        companyLogo: String(appState.admin.companyLogo || '').trim(),
+                        recovery: (appState.admin.recovery && appState.admin.recovery.h) ? appState.admin.recovery : null
                     },
+                    auditLog: Array.isArray(appState.auditLog) ? appState.auditLog.slice(-500) : [],
                     subUsers: appState.subUsers,
                     professionCategories: Array.isArray(appState.professionCategories) ? appState.professionCategories : [],
                     professionPhones: (appState.professionPhones && typeof appState.professionPhones === 'object' && !Array.isArray(appState.professionPhones)) ? appState.professionPhones : {},
@@ -3144,11 +3252,11 @@ button:focus-visible, a:focus-visible {
             const adminU = isValidCredentialStr(appState.admin.username) ? String(appState.admin.username).trim() : 'anas';
             const adminP = isValidCredentialStr(appState.admin.password) ? String(appState.admin.password).trim() : '123';
 
-            if (u === adminU && p === adminP) {
+            if (u === adminU && window.__pwMatches(adminP, p)) {
                 currentUser = {
                     role: 'admin',
                     username: adminU,
-                    password: adminP,
+                    password: p,
                     fullName: appState.admin.fullName || '',
                     phone: appState.admin.phone || '',
                     companyName: appState.admin.companyName || '',
@@ -3156,6 +3264,7 @@ button:focus-visible, a:focus-visible {
                     permissions: getFullManagerPermissionsObj(),
                     allowedWorkshops: 'ALL'
                 };
+                if (String(adminP).indexOf('h1$') !== 0) window.__pwPending = p; // كلمة مرور قديمة نصية: تُحوَّل لتشفير عند دخول المدير
                 return true;
             }
 
@@ -3405,6 +3514,7 @@ button:focus-visible, a:focus-visible {
 
             document.getElementById('btnUsersManager').classList.toggle('hidden', !isAnyManager);
             document.getElementById('btnBackupReset').classList.toggle('hidden', !isRootAdmin);
+            { const _al = document.getElementById('btnAuditLog'); if (_al) _al.classList.toggle('hidden', !isAnyManager); const _rc = document.getElementById('btnRecoveryCode'); if (_rc) _rc.classList.toggle('hidden', !isRootAdmin); }
             document.getElementById('btnCloudHostKeyHeader').classList.toggle('hidden', !isRootAdmin);
             document.getElementById('btnTrashManager').classList.toggle('hidden', !perms.deleteWs && !isAnyManager);
             document.getElementById('addWorkshopForm').classList.toggle('hidden', !perms.addWs);
@@ -3923,7 +4033,7 @@ button:focus-visible, a:focus-visible {
                 ? String(appState.admin.password || '123').trim()
                 : String(appState.subUsers.find(u => u.username === currentUser.username)?.password || currentUser.password || '').trim();
 
-            if (!enteredPass || enteredPass !== expectedPass) {
+            if (!enteredPass || !window.__pwMatches(expectedPass, enteredPass)) {
                 showToast('❌ كلمة مرور الحساب الحالي غير صحيحة! لا يمكن تنفيذ العملية.', '🔒');
                 document.getElementById('ownerAuthPasswordInput').value = '';
                 document.getElementById('ownerAuthPasswordInput').focus();
@@ -6205,7 +6315,7 @@ button:focus-visible, a:focus-visible {
             const eff = getEffectiveUserPrintProfile();
             const isAnyManager = currentUser?.role === 'admin' || currentUser?.role === 'manager';
 
-            if (mode === 'pdf' || !isAnyManager) {
+            if (mode === 'pdf' || mode === 'share' || !isAnyManager) {
                 document.getElementById('printInputCompany').value = eff.companyName || '';
                 document.getElementById('printInputPerson').value = eff.personName || '';
                 document.getElementById('printInputPhone').value = eff.phone || '';
@@ -6594,10 +6704,10 @@ button:focus-visible, a:focus-visible {
             const ws = getActiveWorkshop();
             if (!ws) return;
 
-            buildOfficialCorporatePrintSheet(mode === 'pdf');
+            buildOfficialCorporatePrintSheet(mode === 'pdf' || mode === 'share');
 
-            if (mode === 'pdf') {
-                downloadDirectA4Pdf(ws);
+            if (mode === 'pdf' || mode === 'share') {
+                downloadDirectA4Pdf(ws, mode === 'share');
             } else {
                 setTimeout(() => {
                     paginateOfficialWorkshopReport();
@@ -6643,7 +6753,7 @@ button:focus-visible, a:focus-visible {
             triggerActualPrintOrPdf(mode);
         }
 
-        async function downloadDirectA4Pdf(ws) {
+        async function downloadDirectA4Pdf(ws, shareMode = false) {
             const overlay = document.getElementById('pdfGeneratingOverlay');
             const sheet = document.getElementById('officialPrintSheet');
             const appEl = document.getElementById('appContainer');
@@ -6695,7 +6805,7 @@ button:focus-visible, a:focus-visible {
                     }
                 };
 
-                await html2pdf().set(opt).from(sheet).toPdf().get('pdf').then(pdf => {
+                const __pdfWorker = html2pdf().set(opt).from(sheet).toPdf().get('pdf').then(pdf => {
                     // ترقيم الصفحات أسفل كل صفحة (داخل الهامش السفلي 10mm)
                     try {
                         const total = pdf.internal.getNumberOfPages();
@@ -6708,8 +6818,14 @@ button:focus-visible, a:focus-visible {
                             pdf.text(`${i} / ${total}`, pw / 2, ph - 5, { align: 'center' });
                         }
                     } catch (numErr) { console.warn('Page numbering skipped:', numErr); }
-                }).save();
-                showToast(`تم تنزيل ملف الـ PDF بنجاح (${fileName})`, '📄');
+                });
+                if (shareMode) {
+                    const blob = await __pdfWorker.outputPdf('blob');
+                    await shareOrDownloadPdf(blob, fileName, `كشف حساب ورشة ${ws.name}`);
+                } else {
+                    await __pdfWorker.save();
+                    showToast(`تم تنزيل ملف الـ PDF بنجاح (${fileName})`, '📄');
+                }
             } catch (err) {
                 console.error('Direct PDF generation error:', err);
                 showToast('تعذر التنزيل المباشر للـ PDF، جاري فتح نافذة الحفظ البديلة...', '⚠️');
@@ -7259,7 +7375,8 @@ button:focus-visible, a:focus-visible {
 
             if (isRootAdmin) {
                 document.getElementById('adminUsernameInput').value = appState.admin.username;
-                document.getElementById('adminPasswordInput').value = appState.admin.password;
+                document.getElementById('adminPasswordInput').value = '';
+                document.getElementById('adminPasswordInput').placeholder = 'اتركه فارغاً للإبقاء على كلمة المرور الحالية';
                 document.getElementById('adminFullNameInput').value = appState.admin.fullName || '';
                 document.getElementById('adminPhoneInput').value = appState.admin.phone || '';
                 document.getElementById('adminCompanyNameInput').value = appState.admin.companyName || '';
@@ -7279,7 +7396,7 @@ button:focus-visible, a:focus-visible {
             const f = document.getElementById('adminFullNameInput').value.trim();
             const ph = document.getElementById('adminPhoneInput').value.trim();
             const comp = document.getElementById('adminCompanyNameInput').value.trim();
-            if (!u || !p || !f) return;
+            if (!u || !f) return;
 
             if (appState.subUsers.some(sub => sub.username === u)) {
                 showToast('اسم الدخول هذا مستخدم لحساب آخر، يرجى اختيار اسم مختلف!', '⚠️');
@@ -7287,20 +7404,20 @@ button:focus-visible, a:focus-visible {
             }
 
             appState.admin.username = u;
-            appState.admin.password = p;
+            if (p) appState.admin.password = window.__pwHash(p);
             appState.admin.fullName = f;
             appState.admin.phone = ph;
             appState.admin.companyName = comp;
             appState.admin.companyLogo = draftCompanyLogo || '';
 
             currentUser.username = u;
-            currentUser.password = p;
+            if (p) currentUser.password = p;
             currentUser.fullName = f;
             currentUser.phone = ph;
             currentUser.companyName = comp;
             currentUser.companyLogo = draftCompanyLogo || '';
 
-            persistAuthSession(u, p);
+            persistAuthSession(u, currentUser.password);
             updateCurrentUserHeaderBadge();
             await saveToCloud();
             showToast('تم حفظ بيانات المدير الأساسي واسم وشعار الشركة في السحابة بنجاح', '👑');
@@ -8023,6 +8140,7 @@ button[data-busy="1"]{opacity:.85;cursor:wait}
      <button type="button" onclick="importWorkshopProfessionPayments()" class="bg-amber-500 text-white">استيراد دفعات الورشة</button>
      <button type="button" onclick="exportProfessionLedgerExcel()" class="bg-sky-700 text-white">تصدير Excel</button>
      <button type="button" onclick="printProfessionLedger()" class="bg-slate-800 text-white">طباعة PDF</button>
+     <button type="button" onclick="sendProfessionLedgerWhatsApp()" class="bg-green-600 text-white">واتساب (PDF)</button>
     </div>
    </div>
    <div id="plTotals"></div>
@@ -8325,7 +8443,7 @@ function importWorkshopProfessionPayments(){const ws=plCurrent(),t=document.getE
 function deleteProfessionLedgerPayment(i){const ws=plCurrent(),t=document.getElementById('plTeacher').value;if(!confirm('حذف الدفعة؟'))return;plLedger(ws,t).payments.splice(i,1);plSave(ws).then(renderProfessionLedger);}
 function plRate(date){const ws=plCurrent();const sourceWorkshops=plExternalMode?(appState.workshops||[]):[ws].filter(Boolean);const xs=sourceWorkshops.flatMap(w=>(w?.transactions||[]).filter(x=>x.type==='exchange'&&Number(x.rate)>0).map(x=>({date:x.date,rate:Number(x.rate)})));const d=new Date(date+'T12:00:00');const before=xs.filter(x=>x.date<=date&&((d-new Date(x.date+'T12:00:00'))/86400000)<=5).sort((a,b)=>b.date.localeCompare(a.date))[0],after=xs.filter(x=>x.date>=date&&((new Date(x.date+'T12:00:00')-d)/86400000)<=5).sort((a,b)=>a.date.localeCompare(b.date))[0];return before&&after?(before.rate+after.rate)/2:0;}
 function plRatePrompt(date){const auto=plRate(date);const mode=prompt(`سعر الصرف (ل.س لكل دولار):\nاترك الحقل فارغاً للحساب دون تحويل\nاكتب A للسعر التلقائي${auto?' (المقترح '+plFmt(auto,2)+')':' (لا يوجد سعر تلقائي كافٍ)'}\nأو أدخل السعر يدوياً:`,'');if(mode===null)return null;if(!mode.trim())return {rate:0,mode:'بدون تحويل'};if(mode.trim().toUpperCase()==='A')return auto>0?{rate:auto,mode:'تلقائي'}:{rate:0,mode:'بدون تحويل'};const n=Number(mode);return n>0?{rate:n,mode:'يدوي'}:null;}
-function printProfessionLedger(){
+function printProfessionLedger(outMode){
     const ws=plCurrent(),t=document.getElementById('plTeacher').value,l=plLedger(ws,t);
     if(!t||!l)return;
     const date=todayISO(),esc=s=>escapeHtml(s),fmt=(n,c)=>plFmt(n,c==='SYP'?0:2),money=(n,c)=>fmt(n,c)+(c==='SYP'?' ل.س':' $');
@@ -8338,7 +8456,7 @@ function printProfessionLedger(){
     const both=cur.length===2;
     if(!cur.length)cur=['USD','SYP'];
     let rate=0,mode='';
-    if(both){const choice=plRatePrompt(date);if(choice===null){showToast('تم إلغاء الطباعة','ℹ️');return;}rate=choice.rate;mode=choice.mode;}
+    if(both){const choice=plRatePrompt(date);if(choice===null){showToast(outMode==='share'?'تم إلغاء الإرسال':'تم إلغاء الطباعة','ℹ️');return;}rate=choice.rate;mode=choice.mode;}
     const remU=dueOf('USD')-paidOf('USD'),remS=dueOf('SYP')-paidOf('SYP');
     const settleS=rate?remS+remU*rate:null,settleU=rate?remU+remS/rate:null;
     let rows='';
@@ -8355,8 +8473,11 @@ function printProfessionLedger(){
     const settle=(both&&rate)?`<div class="settle"><b>في حال التسديد:</b><p>بالليرة السورية: <b>${money(settleS,'SYP')}</b></p><p>بالدولار: <b>${money(settleU,'USD')}</b></p><div class="muted">سعر الصرف: ${plFmt(rate,2)} ل.س لكل دولار — ${mode}.</div></div>`:'';
     const phone=String(plExternalMode?(ws&&ws._external&&ws._external.phone)||'':getProfessionPhone(t)).trim();
     const phoneHtml=phone?` — <bdi dir="ltr">${esc(phone)}</bdi>`:'';
+    const css=`@page{margin:10mm 12mm;@bottom-center{content:counter(page) " / " counter(pages);font-size:10px;color:#64748b}}body{font-family:Arial;padding:25px;color:#172033}h2{text-align:center;margin:0 0 14px}.meta{background:#f1f5f9;padding:12px;border-radius:8px}table{width:100%;border-collapse:collapse;margin:10px 0 18px;font-size:13px}tr{page-break-inside:avoid}thead{display:table-header-group}td,th{border:1px solid #94a3b8;padding:7px;text-align:center}.head th{background:#e2e8f0}.currency-break td{border-top:3px solid #334155;background:#fff;height:5px;padding:0}.subtotal td{background:#f1f5f9;font-weight:bold}.summary{border:1px solid #cbd5e1;border-radius:8px;padding:12px;margin-top:12px;line-height:2}.settle{margin-top:12px;padding:12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px}.settle p{margin:5px 0}.muted{font-size:11px;color:#64748b;margin-top:8px}@media print{body{padding:8mm}}`;
+    const body=`<h2>كشف حساب</h2><div class="meta">${plExternalMode?'معلم خارجي':'الورشة: '+esc(ws.name)}　 |　 المعلم: ${esc(t)}${phoneHtml}　 |　 التاريخ: ${date}</div><h3>البنود</h3><table><tr class="head"><th>البند</th><th>الكمية</th><th>الوحدة</th><th>سعر الوحدة</th><th>العملة</th><th>الإجمالي</th></tr>${rows}</table><h3>الدفعات</h3><table><tr class="head"><th>التاريخ</th><th>المبلغ</th><th>ملاحظات</th></tr>${pays}</table><div class="summary"><b>المتبقي:</b><br>${remLines}</div>${settle}`;
+    if(outMode==='share'){plSharePdf(body,`كشف_حساب_${String(t).replace(/[\\/:*?"<>|]/g,'_')}_${date}.pdf`,`كشف حساب ${t}`,phone);return;}
     const w=window.open('','_blank');
-    w.document.write(`<html dir="rtl"><meta charset="utf-8"><title>كشف حساب ${esc(t)}</title><style>@page{margin:10mm 12mm;@bottom-center{content:counter(page) " / " counter(pages);font-size:10px;color:#64748b}}body{font-family:Arial;padding:25px;color:#172033}h2{text-align:center;margin:0 0 14px}.meta{background:#f1f5f9;padding:12px;border-radius:8px}table{width:100%;border-collapse:collapse;margin:10px 0 18px;font-size:13px}tr{page-break-inside:avoid}thead{display:table-header-group}td,th{border:1px solid #94a3b8;padding:7px;text-align:center}.head th{background:#e2e8f0}.currency-break td{border-top:3px solid #334155;background:#fff;height:5px;padding:0}.subtotal td{background:#f1f5f9;font-weight:bold}.summary{border:1px solid #cbd5e1;border-radius:8px;padding:12px;margin-top:12px;line-height:2}.settle{margin-top:12px;padding:12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px}.settle p{margin:5px 0}.muted{font-size:11px;color:#64748b;margin-top:8px}@media print{body{padding:8mm}}</style><h2>كشف حساب</h2><div class="meta">${plExternalMode?'معلم خارجي':'الورشة: '+esc(ws.name)}　 |　 المعلم: ${esc(t)}${phoneHtml}　 |　 التاريخ: ${date}</div><h3>البنود</h3><table><tr class="head"><th>البند</th><th>الكمية</th><th>الوحدة</th><th>سعر الوحدة</th><th>العملة</th><th>الإجمالي</th></tr>${rows}</table><h3>الدفعات</h3><table><tr class="head"><th>التاريخ</th><th>المبلغ</th><th>ملاحظات</th></tr>${pays}</table><div class="summary"><b>المتبقي:</b><br>${remLines}</div>${settle}</html>`);
+    w.document.write(`<html dir="rtl"><meta charset="utf-8"><title>كشف حساب ${esc(t)}</title><style>${css}</style>${body}</html>`);
     w.document.close();w.onload=()=>w.print();
 }
 
@@ -8672,6 +8793,10 @@ function exportProfessionLedgerExcel(){
     'use strict';
     // ---- مكتبة الأيقونات (مسارات 24×24 بأسلوب Lucide) ----
     var P = {
+        history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+        keyround: '<path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>',
+        chat: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+        copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
         alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
         trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/>',
         x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
@@ -8875,6 +9000,572 @@ function exportProfessionLedgerExcel(){
     ['offline', 'online', 'focus'].forEach(function (ev) { window.addEventListener(ev, probe); });
     document.addEventListener('visibilitychange', function () { if (!document.hidden) probe(); });
     if (navigator.connection && navigator.connection.addEventListener) navigator.connection.addEventListener('change', probe);
+})();
+</script>
+<script>
+/* ================= سجل التعديلات + استعادة كلمة المرور + مشاركة واتساب ================= */
+(function () {
+    'use strict';
+
+    /* ---------- SHA-256 بجافاسكربت نقي (يعمل حتى لو crypto.subtle غير متاح) ---------- */
+    var K256 = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+    function sha256Hex(msg) {
+        var bytes = new TextEncoder().encode(String(msg));
+        var l = bytes.length, bitLen = l * 8;
+        var padLen = ((l + 9 + 63) >> 6) << 6;
+        var buf = new Uint8Array(padLen);
+        buf.set(bytes); buf[l] = 0x80;
+        var dv = new DataView(buf.buffer);
+        dv.setUint32(padLen - 8, Math.floor(bitLen / 4294967296));
+        dv.setUint32(padLen - 4, bitLen >>> 0);
+        var H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+        var w = new Uint32Array(64);
+        function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
+        for (var off = 0; off < padLen; off += 64) {
+            for (var i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4);
+            for (i = 16; i < 64; i++) {
+                var s0 = rotr(w[i-15], 7) ^ rotr(w[i-15], 18) ^ (w[i-15] >>> 3);
+                var s1 = rotr(w[i-2], 17) ^ rotr(w[i-2], 19) ^ (w[i-2] >>> 10);
+                w[i] = (w[i-16] + s0 + w[i-7] + s1) >>> 0;
+            }
+            var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+            for (i = 0; i < 64; i++) {
+                var S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+                var ch = (e & f) ^ (~e & g);
+                var t1 = (h + S1 + ch + K256[i] + w[i]) >>> 0;
+                var S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+                var maj = (a & b) ^ (a & c) ^ (b & c);
+                var t2 = (S0 + maj) >>> 0;
+                h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+            }
+            H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+            H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+        }
+        return H.map(function (x) { return ('00000000' + x.toString(16)).slice(-8); }).join('');
+    }
+    window.__sha256Hex = sha256Hex;
+
+    function esc(s) { return (typeof escapeHtml === 'function') ? escapeHtml(String(s == null ? '' : s)) : String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function $(id) { return document.getElementById(id); }
+
+    /* =====================================================================
+       1) سجل التعديلات
+       ===================================================================== */
+    var snap = null;
+    var CUR = { USD: '$', SYP: 'ل.س' };
+    function nf(n) { return (Number(n) || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+    function money(n, c) { return nf(n) + ' ' + (CUR[c] || c || ''); }
+    function cut(s, n) { s = String(s == null ? '' : s).trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+    function J(x) { try { return JSON.stringify(x); } catch (e) { return ''; } }
+    function stripTx(t) { var o = Object.assign({}, t); o.photos = Array.isArray(t.photos) ? t.photos.length : 0; delete o.createdAt; delete o.entryOrder; return o; }
+
+    function who() {
+        var u = null;
+        try { u = (typeof currentUser !== 'undefined') ? currentUser : null; } catch (e) {}
+        if (u) {
+            var nm = String(u.fullName || '').trim();
+            if (u.role === 'admin' && typeof appState !== 'undefined' && appState.admin && appState.admin.fullName) nm = String(appState.admin.fullName).trim();
+            return { u: u.username || '', n: nm || u.username || '', r: u.role === 'admin' ? 'مدير' : (u.role === 'manager' ? 'مدير مساعد' : 'مستخدم') };
+        }
+        return { u: '', n: 'شاشة الدخول', r: '' };
+    }
+
+    function takeSnap() {
+        var S = { ws: {}, trash: {}, cats: (appState.professionCategories || []).slice(), phones: Object.assign({}, appState.professionPhones || {}), subs: {}, ext: [] };
+        (appState.workshops || []).forEach(function (w) {
+            var txs = {};
+            (w.transactions || []).forEach(function (t) { txs[t.id] = { sig: J(stripTx(t)), o: stripTx(t) }; });
+            var led = {};
+            (w.professionLedgers || []).forEach(function (l) { led[l.teacher] = { items: (l.items || []).map(J), pays: (l.payments || []).map(J), io: (l.items || []).map(function (x) { return x; }), po: (l.payments || []).map(function (x) { return x; }) }; });
+            S.ws[w.id] = { name: w.name || '', desc: w.description || '', active: w.active !== false, mode: w.currencyMode || '', cats: J(w.categories || []), catsArr: (w.categories || []).slice(), txs: txs, led: led };
+        });
+        (appState.deletedWorkshops || []).forEach(function (w) { S.trash[w.id] = w.name || ''; });
+        (appState.subUsers || []).forEach(function (u) {
+            var c = Object.assign({}, u); var pw = c.password; delete c.password;
+            S.subs[u.username] = { sig: J(c), pw: pw, name: u.fullName || u.username };
+        });
+        S.ext = (appState.externalProfessionLedgers || []).map(function (x) { return { name: x.name, phone: x.phone || '', items: (x.items || []).map(J), pays: (x.payments || []).map(J), io: x.items || [], po: x.payments || [] }; });
+        return S;
+    }
+
+    var FIELD_LABELS = { amount: 'المبلغ', currency: 'العملة', category: 'التصنيف', description: 'البيان', date: 'التاريخ', type: 'النوع', professionCategory: 'المعلم', photos: 'عدد الصور', fromAmount: 'المبلغ المحوّل', toAmount: 'المبلغ المستلم', rate: 'سعر الصرف', fromCurrency: 'من عملة', toCurrency: 'إلى عملة' };
+    function describeTx(t) {
+        if (t.type === 'exchange') return 'تحويل ' + money(t.fromAmount, t.fromCurrency) + ' ← ' + money(t.toAmount, t.toCurrency) + (t.description ? ' — ' + cut(t.description, 30) : '');
+        var kind = t.type === 'income' ? 'إيراد' : 'مصروف';
+        return kind + ' ' + money(t.amount, t.currency) + (t.category ? ' — ' + t.category : '') + (t.professionCategory ? ' (' + t.professionCategory + ')' : '') + (t.description ? ' — ' + cut(t.description, 40) : '');
+    }
+    function diffTx(a, b) {
+        var parts = [];
+        Object.keys(FIELD_LABELS).forEach(function (k) {
+            if (J(a[k]) === J(b[k])) return;
+            var va = a[k] == null ? '—' : a[k], vb = b[k] == null ? '—' : b[k];
+            if (k === 'amount' || k === 'fromAmount' || k === 'toAmount') { va = nf(va); vb = nf(vb); }
+            else if (k === 'type') { var m = { income: 'إيراد', expense: 'مصروف', exchange: 'تحويل' }; va = m[va] || va; vb = m[vb] || vb; }
+            else if (k === 'description') { va = '«' + cut(va, 25) + '»'; vb = '«' + cut(vb, 25) + '»'; }
+            parts.push(FIELD_LABELS[k] + ': ' + va + ' ← ' + vb);
+        });
+        return parts.join('، ');
+    }
+    function describeItem(x) { return cut(x.name, 30) + ' — ' + nf(x.qty) + ' ' + (x.unit || '') + ' × ' + money(x.price, x.currency); }
+    function describePay(x) { return money(x.amount, x.currency) + (x.notes ? ' — ' + cut(x.notes, 30) : ''); }
+    function parse(s) { try { return JSON.parse(s); } catch (e) { return {}; } }
+
+    function diffList(oldS, newS, oldO, newO, f) { /* مصفوفات بلا معرّفات: مقارنة بالموضع */
+        var out = [], n = Math.max(oldS.length, newS.length);
+        if (newS.length > oldS.length) {
+            for (var i = oldS.length; i < newS.length; i++) out.push(['add', f(parse(newS[i]))]);
+            for (i = 0; i < oldS.length; i++) if (oldS[i] !== newS[i]) out.push(['edit', f(parse(oldS[i])) + ' ← ' + f(parse(newS[i]))]);
+        } else if (newS.length < oldS.length) {
+            var rem = oldS.slice(); newS.forEach(function (s) { var ix = rem.indexOf(s); if (ix >= 0) rem.splice(ix, 1); });
+            rem.forEach(function (s) { out.push(['del', f(parse(s))]); });
+        } else {
+            for (i = 0; i < n; i++) if (oldS[i] !== newS[i]) out.push(['edit', f(parse(oldS[i])) + ' ← ' + f(parse(newS[i]))]);
+        }
+        return out;
+    }
+
+    window.auditCaptureChanges = function auditCaptureChanges() {
+        try {
+            if (typeof appState === 'undefined') return;
+            if (!snap) { snap = takeSnap(); return; }
+            var me = who(), now = Date.now(), entries = [];
+            function add(k, w, s, m) { entries.push({ t: now, u: me.u, n: me.n, r: me.r, w: w || '', s: s || '', k: k, m: m }); }
+            var cur = takeSnap(), old = snap;
+
+            // الورشات
+            Object.keys(cur.ws).forEach(function (id) {
+                var c = cur.ws[id], o = old.ws[id];
+                if (!o) { add('add', c.name, 'الورشة', old.trash[id] !== undefined ? 'استعادة ورشة من سلة المهملات' : 'إنشاء ورشة جديدة'); return; }
+                if (o.name !== c.name) add('edit', c.name, 'الورشة', 'تغيير اسم الورشة: «' + o.name + '» ← «' + c.name + '»');
+                if (o.desc !== c.desc) add('edit', c.name, 'الورشة', 'تعديل وصف الورشة');
+                if (o.active !== c.active) add('edit', c.name, 'الورشة', c.active ? 'تفعيل الورشة' : 'إيقاف الورشة');
+                if (o.mode !== c.mode) add('edit', c.name, 'الورشة', 'تغيير نوع العملة: ' + o.mode + ' ← ' + c.mode);
+                if (o.cats !== c.cats) {
+                    c.catsArr.filter(function (x) { return o.catsArr.indexOf(x) < 0; }).forEach(function (x) { add('add', c.name, 'التصنيفات', 'إضافة تصنيف «' + x + '»'); });
+                    o.catsArr.filter(function (x) { return c.catsArr.indexOf(x) < 0; }).forEach(function (x) { add('del', c.name, 'التصنيفات', 'حذف تصنيف «' + x + '»'); });
+                }
+                // الحركات
+                Object.keys(c.txs).forEach(function (tid) {
+                    if (!o.txs[tid]) add('add', c.name, 'الحركات', describeTx(c.txs[tid].o));
+                    else if (o.txs[tid].sig !== c.txs[tid].sig) add('edit', c.name, 'الحركات', describeTx(c.txs[tid].o) + '  |  ' + diffTx(o.txs[tid].o, c.txs[tid].o));
+                });
+                Object.keys(o.txs).forEach(function (tid) { if (!c.txs[tid]) add('del', c.name, 'الحركات', describeTx(o.txs[tid].o)); });
+                // دفتر الكيّال
+                Object.keys(c.led).forEach(function (teacher) {
+                    var cl = c.led[teacher], ol = o.led[teacher] || { items: [], pays: [] };
+                    diffList(ol.items, cl.items, null, null, describeItem).forEach(function (d) { add(d[0], c.name, 'كيّال: ' + teacher, 'بند — ' + d[1]); });
+                    diffList(ol.pays, cl.pays, null, null, describePay).forEach(function (d) { add(d[0], c.name, 'دفعات: ' + teacher, 'دفعة — ' + d[1]); });
+                });
+            });
+            Object.keys(old.ws).forEach(function (id) {
+                if (!cur.ws[id]) add('del', old.ws[id].name, 'الورشة', cur.trash[id] !== undefined ? 'نقل الورشة إلى سلة المهملات' : 'حذف الورشة نهائياً');
+            });
+
+            // المستخدمون
+            Object.keys(cur.subs).forEach(function (un) {
+                var c = cur.subs[un], o = old.subs[un];
+                if (!o) add('add', '', 'المستخدمون', 'إضافة مستخدم «' + c.name + '»');
+                else {
+                    if (o.sig !== c.sig) add('edit', '', 'المستخدمون', 'تعديل بيانات أو صلاحيات المستخدم «' + c.name + '»');
+                    if (o.pw !== c.pw) add('edit', '', 'المستخدمون', 'تغيير كلمة مرور المستخدم «' + c.name + '»');
+                }
+            });
+            Object.keys(old.subs).forEach(function (un) { if (!cur.subs[un]) add('del', '', 'المستخدمون', 'حذف المستخدم «' + old.subs[un].name + '»'); });
+
+            // معلمو الورشات
+            cur.cats.filter(function (x) { return old.cats.indexOf(x) < 0; }).forEach(function (x) { add('add', '', 'معلمو الورشات', 'إضافة معلم «' + x + '»'); });
+            old.cats.filter(function (x) { return cur.cats.indexOf(x) < 0; }).forEach(function (x) { add('del', '', 'معلمو الورشات', 'حذف معلم «' + x + '»'); });
+            Object.keys(cur.phones).forEach(function (k) { if (old.phones[k] !== cur.phones[k]) add('edit', '', 'معلمو الورشات', (old.phones[k] ? 'تعديل' : 'إضافة') + ' رقم جوال المعلم «' + k + '»'); });
+            Object.keys(old.phones).forEach(function (k) { if (!cur.phones[k] && cur.cats.indexOf(k) >= 0) add('del', '', 'معلمو الورشات', 'حذف رقم جوال المعلم «' + k + '»'); });
+
+            // معلمون خارجيون
+            cur.ext.forEach(function (c, i) {
+                var o = old.ext.filter(function (x) { return x.name === c.name; })[0];
+                if (!o) { add('add', '', 'معلم خارجي', 'إضافة معلم خارجي «' + c.name + '»'); return; }
+                if (o.phone !== c.phone) add('edit', '', 'معلم خارجي: ' + c.name, 'تعديل رقم الجوال');
+                diffList(o.items, c.items, null, null, describeItem).forEach(function (d) { add(d[0], '', 'كيّال خارجي: ' + c.name, 'بند — ' + d[1]); });
+                diffList(o.pays, c.pays, null, null, describePay).forEach(function (d) { add(d[0], '', 'دفعات خارجي: ' + c.name, 'دفعة — ' + d[1]); });
+            });
+            old.ext.forEach(function (o) { if (!cur.ext.some(function (x) { return x.name === o.name; })) add('del', '', 'معلم خارجي', 'حذف معلم خارجي «' + o.name + '»'); });
+
+            if (entries.length > 60) {
+                var wsNames = {}; entries.forEach(function (e) { if (e.w) wsNames[e.w] = 1; });
+                entries = [{ t: now, u: me.u, n: me.n, r: me.r, w: Object.keys(wsNames).slice(0, 3).join('، '), s: 'عدة أقسام', k: 'edit', m: 'تغييرات كثيرة دفعة واحدة (' + entries.length + ' تغيير) — غالباً استيراد أو إجراء جماعي' }];
+            }
+            if (entries.length) {
+                if (!Array.isArray(appState.auditLog)) appState.auditLog = [];
+                appState.auditLog = appState.auditLog.concat(entries).slice(-500);
+            }
+            snap = cur;
+        } catch (e) { console.warn('audit capture failed', e); }
+    };
+    window.__auditPush = function (k, s, m) { // إدخال يدوي (مثل استعادة كلمة المرور)
+        var me = who();
+        if (!Array.isArray(appState.auditLog)) appState.auditLog = [];
+        appState.auditLog = appState.auditLog.concat([{ t: Date.now(), u: me.u, n: me.n, r: me.r, w: '', s: s, k: k, m: m }]).slice(-500);
+    };
+
+    // بعد كل تحميل ناجح من السحابة نأخذ لقطة جديدة حتى لا تُنسب تعديلات الآخرين لنا
+    if (typeof window.fetchFromCloud === 'function') {
+        var _origFetch = window.fetchFromCloud;
+        window.fetchFromCloud = async function () {
+            var r = await _origFetch.apply(this, arguments);
+            try { if (r === true && !isSavingToCloud) snap = takeSnap(); } catch (e) {}
+            return r;
+        };
+    }
+
+    /* ---------- واجهة السجل ---------- */
+    var auditShown = 0;
+    function fmtWhen(t) {
+        var d = new Date(t);
+        var p = function (x) { return ('0' + x).slice(-2); };
+        var h = d.getHours(), ap = h >= 12 ? 'م' : 'ص', h12 = h % 12 || 12;
+        return { date: d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()), time: p(h12) + ':' + p(d.getMinutes()) + ' ' + ap };
+    }
+    window.openAuditLogModal = function () {
+        var log = Array.isArray(appState.auditLog) ? appState.auditLog : [];
+        var users = {}, wss = {};
+        log.forEach(function (e) { if (e.n) users[e.n] = 1; if (e.w) wss[e.w] = 1; });
+        $('auditFilterUser').innerHTML = '<option value="">كل المستخدمين</option>' + Object.keys(users).map(function (u) { return '<option>' + esc(u) + '</option>'; }).join('');
+        $('auditFilterWs').innerHTML = '<option value="">كل الورشات</option>' + Object.keys(wss).map(function (u) { return '<option>' + esc(u) + '</option>'; }).join('');
+        $('auditFilterText').value = '';
+        auditShown = 100;
+        window.renderAuditLog();
+        openModal('auditLogModal');
+    };
+    window.auditShowMore = function () { auditShown += 100; window.renderAuditLog(); };
+    window.renderAuditLog = function () {
+        var log = Array.isArray(appState.auditLog) ? appState.auditLog.slice().reverse() : [];
+        var fu = $('auditFilterUser').value, fw = $('auditFilterWs').value, ft = $('auditFilterText').value.trim().toLowerCase();
+        var rows = log.filter(function (e) {
+            if (fu && e.n !== fu) return false;
+            if (fw && e.w !== fw) return false;
+            if (ft && (String(e.m) + ' ' + e.s + ' ' + e.w + ' ' + e.n).toLowerCase().indexOf(ft) < 0) return false;
+            return true;
+        });
+        $('auditLogCount').textContent = rows.length + ' عملية' + (log.length >= 500 ? ' (آخر 500 عملية محفوظة)' : '');
+        var KIND = { add: ['إضافة', 'bg-emerald-100 text-emerald-800'], edit: ['تعديل', 'bg-amber-100 text-amber-800'], del: ['حذف', 'bg-rose-100 text-rose-800'] };
+        var html = rows.slice(0, auditShown).map(function (e) {
+            var k = KIND[e.k] || KIND.edit, w = fmtWhen(e.t);
+            return '<div class="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">' +
+                '<div class="flex items-center justify-between gap-2 mb-1.5">' +
+                '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-black ' + k[1] + '">' + k[0] + '</span>' +
+                '<span class="text-[11px] font-extrabold text-slate-500" dir="ltr">' + w.date + ' • ' + w.time + '</span></div>' +
+                '<div class="text-[13px] font-bold text-slate-800 leading-relaxed break-words">' + esc(e.m) + '</div>' +
+                '<div class="flex flex-wrap items-center gap-1.5 mt-2 text-[11px] font-extrabold">' +
+                '<span class="px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-800">' + esc(e.n || '—') + (e.r ? ' · ' + esc(e.r) : '') + '</span>' +
+                (e.w ? '<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700">' + esc(e.w) + '</span>' : '') +
+                (e.s ? '<span class="px-2 py-0.5 rounded-lg bg-sky-50 text-sky-800">' + esc(e.s) + '</span>' : '') +
+                '</div></div>';
+        }).join('');
+        if (rows.length > auditShown) html += '<button type="button" onclick="auditShowMore()" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black">عرض المزيد (' + (rows.length - auditShown) + ')</button>';
+        $('auditLogList').innerHTML = html || '<div class="p-8 text-center text-xs font-bold text-slate-500">لا توجد عمليات مسجلة بعد. تُسجَّل التعديلات من لحظة حفظها بالسحابة.</div>';
+    };
+
+    /* =====================================================================
+       2) استعادة كلمة المرور برمز استرداد
+       ===================================================================== */
+    var ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    function genCode() {
+        var arr = new Uint32Array(16);
+        (window.crypto || window.msCrypto).getRandomValues(arr);
+        var raw = ''; for (var i = 0; i < 16; i++) raw += ALPHA[arr[i] % 32];
+        return raw.match(/.{4}/g).join('-');
+    }
+    function normCode(c) { return String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+    function hashCode(salt, code) { return sha256Hex(salt + ':' + normCode(code)); }
+    function newRecovery() {
+        var saltArr = new Uint8Array(12); crypto.getRandomValues(saltArr);
+        var salt = Array.prototype.map.call(saltArr, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+        var code = genCode();
+        return { code: code, rec: { s: salt, h: hashCode(salt, code) } };
+    }
+    function saveAfterAuth() {
+        var emptyAll = (!appState.workshops || appState.workshops.length === 0) && (!appState.deletedWorkshops || appState.deletedWorkshops.length === 0);
+        return saveToCloud(null, null, emptyAll);
+    }
+    function downloadText(name, text) {
+        var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+        var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 20000);
+    }
+    function copyText(t) {
+        if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t);
+        var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove(); return Promise.resolve();
+    }
+
+    window.openRecoveryCodeModal = function () {
+        var has = !!(appState.admin && appState.admin.recovery && appState.admin.recovery.h);
+        $('recoveryStatus').innerHTML = has
+            ? '<span class="text-emerald-700">✓ رمز الاستعادة مفعّل.</span> يمكنك إنشاء رمز جديد، وعندها يبطل الرمز القديم.'
+            : '<span class="text-amber-700">لم يتم إنشاء رمز استعادة بعد.</span> أنشئ واحداً الآن واحتفظ به بمكان آمن.';
+        $('recoveryAuthPass').value = '';
+        $('recoveryError').classList.add('hidden');
+        $('recoveryGenArea').classList.remove('hidden');
+        $('recoveryShowArea').classList.add('hidden');
+        openModal('recoveryCodeModal');
+    };
+    window.generateRecoveryCode = async function () {
+        var err = $('recoveryError'); err.classList.add('hidden');
+        if (!currentUser || currentUser.role !== 'admin') { err.textContent = 'هذه الميزة للمدير الأساسي فقط'; err.classList.remove('hidden'); return; }
+        if (!window.__pwMatches(String(appState.admin.password || '').trim(), $('recoveryAuthPass').value.trim())) { err.textContent = 'كلمة مرور المدير غير صحيحة'; err.classList.remove('hidden'); return; }
+        var btn = $('btnGenerateRecovery'); btn.disabled = true;
+        var prev = appState.admin.recovery;
+        var nr = newRecovery();
+        appState.admin.recovery = nr.rec;
+        try { window.__auditPush('edit', 'الأمان', 'إنشاء رمز استعادة كلمة المرور'); } catch (e) {}
+        var ok = false;
+        try { ok = await saveAfterAuth(); } catch (e) { ok = false; }
+        btn.disabled = false;
+        if (!ok) {
+            appState.admin.recovery = prev || null;
+            err.textContent = 'تعذر حفظ الرمز بالسحابة. تحقق من الاتصال وحاول مجدداً.'; err.classList.remove('hidden'); return;
+        }
+        $('recoveryCodeValue').textContent = nr.code;
+        $('recoveryGenArea').classList.add('hidden');
+        $('recoveryShowArea').classList.remove('hidden');
+    };
+    window.copyRecoveryCode = function () { copyText($('recoveryCodeValue').textContent).then(function () { showToast('تم نسخ الرمز', '✅'); }); };
+    window.downloadRecoveryCode = function () {
+        var code = $('recoveryCodeValue').textContent;
+        downloadText('رمز_استعادة_كلمة_المرور.txt', 'رمز استعادة كلمة المرور لنظام إدارة الورشات\r\n\r\n' + code + '\r\n\r\nتاريخ الإنشاء: ' + todayISO() + '\r\nاحتفظ بهذا الملف بمكان آمن. يُستخدم الرمز مرة واحدة من شاشة الدخول (نسيت كلمة المرور؟).');
+    };
+
+    /* ---------- نسيت كلمة المرور (من شاشة الدخول) ---------- */
+    function fpLock() { try { return JSON.parse(localStorage.getItem('fp_lock') || '{}'); } catch (e) { return {}; } }
+    function fpSetLock(o) { try { localStorage.setItem('fp_lock', JSON.stringify(o)); } catch (e) {} }
+    window.openForgotPasswordModal = function () {
+        ['fpCode', 'fpNewPass', 'fpNewPass2'].forEach(function (id) { $(id).value = ''; });
+        var lu = $('loginUsername'); $('fpUsername').value = lu ? lu.value.trim() : '';
+        $('fpError').classList.add('hidden');
+        $('fpForm').classList.remove('hidden');
+        $('fpDoneArea').classList.add('hidden');
+        openModal('forgotPasswordModal');
+    };
+    window.submitForgotPassword = async function (e) {
+        e.preventDefault();
+        var err = $('fpError'), btn = $('fpSubmitBtn');
+        function fail(msg) { err.textContent = msg; err.classList.remove('hidden'); }
+        err.classList.add('hidden');
+        var lock = fpLock();
+        if (lock.until && Date.now() < lock.until) { fail('محاولات كثيرة خاطئة. حاول بعد ' + Math.ceil((lock.until - Date.now()) / 60000) + ' دقيقة.'); return; }
+        var user = $('fpUsername').value.trim(), code = $('fpCode').value, p1 = $('fpNewPass').value.trim(), p2 = $('fpNewPass2').value.trim();
+        if (!user || !normCode(code)) { fail('أدخل اسم المستخدم ورمز الاستعادة'); return; }
+        if (p1.length < 4) { fail('كلمة المرور الجديدة قصيرة (4 أحرف على الأقل)'); return; }
+        if (p1 !== p2) { fail('كلمتا المرور غير متطابقتين'); return; }
+        btn.disabled = true; var label = btn.innerHTML; btn.innerHTML = '<span class="pl-spin"></span>';
+        try {
+            var loaded = await fetchFromCloud(false);
+            if (loaded !== true && !hasFetchedInitialCloud) { fail('تعذر الاتصال بالسحابة. تحقق من الإنترنت.'); return; }
+            var rec = appState.admin && appState.admin.recovery;
+            var okUser = String(appState.admin.username || '').trim().toLowerCase() === user.toLowerCase();
+            var okCode = !!(rec && rec.h && rec.s && hashCode(rec.s, code) === rec.h);
+            if (!okUser || !okCode) {
+                var n = (lock.n || 0) + 1;
+                fpSetLock(n >= 5 ? { n: 0, until: Date.now() + 5 * 60000 } : { n: n });
+                fail(!rec || !rec.h ? 'لم يتم إنشاء رمز استعادة لهذا النظام. اطلب المساعدة من الدعم.' : 'اسم المستخدم أو رمز الاستعادة غير صحيح');
+                return;
+            }
+            var prevPass = appState.admin.password, prevRec = appState.admin.recovery;
+            var nr = newRecovery();
+            appState.admin.password = window.__pwHash(p1);
+            appState.admin.recovery = nr.rec;
+            try { window.__auditPush('edit', 'الأمان', 'استعادة كلمة مرور المدير باستخدام رمز الاستعادة'); } catch (x) {}
+            var ok = false;
+            try { ok = await saveAfterAuth(); } catch (x) { ok = false; }
+            if (!ok) {
+                appState.admin.password = prevPass; appState.admin.recovery = prevRec;
+                fail('تعذر حفظ كلمة المرور الجديدة بالسحابة. حاول مجدداً.'); return;
+            }
+            fpSetLock({});
+            $('fpNewCode').textContent = nr.code;
+            window.__fpLogin = { u: appState.admin.username, p: p1 };
+            $('fpForm').classList.add('hidden');
+            $('fpDoneArea').classList.remove('hidden');
+        } catch (x) {
+            console.error(x); fail('حدث خطأ غير متوقع. حاول مجدداً.');
+        } finally { btn.disabled = false; btn.innerHTML = label; }
+    };
+    window.fpCopyNewCode = function () { copyText($('fpNewCode').textContent).then(function () { showToast('تم نسخ الرمز الجديد', '✅'); }); };
+    window.fpDownloadNewCode = function () {
+        downloadText('رمز_استعادة_كلمة_المرور.txt', 'رمز استعادة كلمة المرور الجديد\r\n\r\n' + $('fpNewCode').textContent + '\r\n\r\nتاريخ الإنشاء: ' + todayISO() + '\r\n(الرمز القديم لم يعد صالحاً)');
+    };
+    window.fpEnterNow = function () {
+        var c = window.__fpLogin; if (!c) { closeModal('forgotPasswordModal'); return; }
+        window.__fpLogin = null;
+        closeModal('forgotPasswordModal');
+        if (authenticateAgainstCloudState(c.u, c.p)) { persistAuthSession(c.u, c.p); enterApplication(); }
+        else { var lu = $('loginUsername'); if (lu) lu.value = c.u; showToast('تم تغيير كلمة المرور، سجّل الدخول بها', '✅'); }
+    };
+
+    /* =====================================================================
+       3) مشاركة واتساب
+       ===================================================================== */
+    window.shareOrDownloadPdf = async function (blob, fileName, title, phone) {
+        try {
+            var file = new File([blob], fileName, { type: 'application/pdf' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                await navigator.share({ files: [file], title: title, text: title });
+                showToast('تمت المشاركة', '✅');
+                return;
+            }
+        } catch (e) { if (e && e.name === 'AbortError') return; console.warn('share failed', e); }
+        var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fileName; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 30000);
+        showToast('تم تنزيل الملف — أرفقه بمحادثة واتساب', 'ℹ️');
+        setTimeout(function () { window.open('https://wa.me/' + waNumber(phone) + '?text=' + encodeURIComponent(title), '_blank'); }, 700);
+    };
+
+    function waNumber(raw) {
+        var d = String(raw || '').replace(/[^\d+]/g, '');
+        if (!d) return '';
+        if (d.charAt(0) === '+') return d.slice(1);
+        if (d.indexOf('00') === 0) return d.slice(2);
+        if (d.charAt(0) === '0') return '963' + d.slice(1); // رقم محلي سوري
+        return d;
+    }
+    window.__plWhatsappText = function () {
+        var ws = plCurrent(), t = $('plTeacher').value, l = ws && t ? plLedger(ws, t) : null;
+        if (!ws || !t || !l) { showToast('اختر معلماً أولاً', '⚠️'); return; }
+        var fmt = function (n, c) { return c === 'SYP' ? plFmt(n, 0) + ' ل.س' : plFmt(n, 2) + ' $'; };
+        var sum = function (arr, f) { return arr.reduce(function (a, x) { return a + f(x); }, 0); };
+        var itemsOf = function (c) { return l.items.filter(function (x) { return x.currency === c; }); };
+        var paysOf = function (c) { return l.payments.filter(function (x) { return x.currency === c; }); };
+        var due = function (c) { return sum(itemsOf(c), function (x) { return Number(x.qty) * Number(x.price); }); };
+        var paid = function (c) { return sum(paysOf(c), function (x) { return Number(x.amount); }); };
+        var cur = ['USD', 'SYP'].filter(function (c) { return due(c) !== 0 || paid(c) !== 0; });
+        if (!cur.length) cur = ['USD', 'SYP'];
+        var lines = ['*كشف حساب*', 'المعلم: ' + t];
+        if (!plExternalMode && ws.name) lines.push('الورشة: ' + ws.name);
+        lines.push('التاريخ: ' + todayISO(), '');
+        var CAP = 40;
+        var itemLines = [];
+        cur.forEach(function (c) { itemsOf(c).forEach(function (x) { itemLines.push('• ' + x.name + ' — ' + plFmt(x.qty, 2) + ' ' + (x.unit || '') + ' × ' + fmt(x.price, c) + ' = ' + fmt(x.qty * x.price, c)); }); });
+        if (itemLines.length) {
+            lines.push('*البنود*');
+            itemLines.slice(0, CAP).forEach(function (x) { lines.push(x); });
+            if (itemLines.length > CAP) lines.push('… و ' + (itemLines.length - CAP) + ' بند آخر');
+            lines.push('');
+        }
+        var payLines = [];
+        cur.forEach(function (c) { paysOf(c).forEach(function (x) { payLines.push('• ' + (x.date || '') + ' — ' + fmt(x.amount, c) + (x.notes ? ' (' + x.notes + ')' : '')); }); });
+        if (payLines.length) {
+            lines.push('*الدفعات*');
+            payLines.slice(0, CAP).forEach(function (x) { lines.push(x); });
+            if (payLines.length > CAP) lines.push('… و ' + (payLines.length - CAP) + ' دفعة أخرى');
+            lines.push('');
+        }
+        lines.push('*الملخص*');
+        cur.forEach(function (c) { lines.push((c === 'USD' ? 'بالدولار' : 'بالليرة') + ': المجموع ' + fmt(due(c), c) + ' | المدفوع ' + fmt(paid(c), c) + ' | *المتبقي ' + fmt(due(c) - paid(c), c) + '*'); });
+        var phone = plExternalMode ? ((ws._external && ws._external.phone) || '') : getProfessionPhone(t);
+        var url = 'https://wa.me/' + waNumber(phone) + '?text=' + encodeURIComponent(lines.join('\n'));
+        window.open(url, '_blank');
+    };
+})();
+
+</script>
+<script>
+/* ===== تشفير كلمة مرور المدير (SHA-256 مملّح + 1500 دورة) — لا تُخزَّن نصاً بعد اليوم ===== */
+(function () {
+    'use strict';
+    var ITER = 1500; // توازن بين الأمان وسرعة الجوال
+    function rnd(n) { var a = new Uint8Array(n); crypto.getRandomValues(a); return Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
+    function stretch(salt, pw) {
+        var h = window.__sha256Hex(salt + ':' + pw);
+        for (var i = 0; i < ITER; i++) h = window.__sha256Hex(h + salt + pw);
+        return h;
+    }
+    window.__pwHash = function (pw) { var salt = rnd(12); return 'h1$' + salt + '$' + stretch(salt, String(pw)); };
+    window.__pwMatches = function (stored, typed) {
+        stored = String(stored == null ? '' : stored).trim();
+        typed = String(typed == null ? '' : typed);
+        if (stored.indexOf('h1$') === 0) {
+            var parts = stored.split('$');
+            if (parts.length !== 3) return false;
+            return stretch(parts[1], typed) === parts[2];
+        }
+        return stored === typed; // كلمة مرور قديمة (نص) — تُحوَّل تلقائياً بعد أول دخول ناجح
+    };
+    // بعد دخول المدير بكلمة مرور قديمة: نحفظ نسخة مشفّرة بالسحابة بدل النص
+    var _enter = window.enterApplication;
+    if (typeof _enter === 'function') {
+        window.enterApplication = function () {
+            var r = _enter.apply(this, arguments);
+            try {
+                var pw = window.__pwPending;
+                if (pw && typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin') {
+                    window.__pwPending = null;
+                    var before = appState.admin.password;
+                    appState.admin.password = window.__pwHash(pw);
+                    Promise.resolve(saveToCloud()).then(function (ok) {
+                        if (ok === false) appState.admin.password = before; // فشل الحفظ: نعيد المحاولة بالدخول القادم
+                    }).catch(function () { appState.admin.password = before; });
+                }
+            } catch (e) { console.warn('pw migrate skipped', e); }
+            return r;
+        };
+    }
+})();
+</script>
+<script>
+/* ===== إرسال كشف الكيّال عبر واتساب كملف PDF ===== */
+(function () {
+    'use strict';
+    var PDF_CSS = '.pl-pdf{font-family:Cairo,Arial,sans-serif;color:#172033;direction:rtl;background:#fff;width:730px;padding:4px 6px;box-sizing:border-box}' +
+        '.pl-pdf h2{text-align:center;margin:0 0 14px;font-size:22px}.pl-pdf h3{font-size:15px;margin:14px 0 6px}' +
+        '.pl-pdf .meta{background:#f1f5f9;padding:12px;border-radius:8px;font-size:13px}' +
+        '.pl-pdf table{width:100%;border-collapse:collapse;margin:10px 0 18px;font-size:12.5px}' +
+        '.pl-pdf tr{page-break-inside:avoid}.pl-pdf td,.pl-pdf th{border:1px solid #94a3b8;padding:7px;text-align:center}' +
+        '.pl-pdf .head th{background:#e2e8f0}.pl-pdf .currency-break td{border-top:3px solid #334155;background:#fff;height:5px;padding:0}' +
+        '.pl-pdf .subtotal td{background:#f1f5f9;font-weight:bold}' +
+        '.pl-pdf .summary{border:1px solid #cbd5e1;border-radius:8px;padding:12px;margin-top:12px;line-height:2;font-size:13px}' +
+        '.pl-pdf .settle{margin-top:12px;padding:12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;font-size:13px}.pl-pdf .settle p{margin:5px 0}' +
+        '.pl-pdf .muted{font-size:11px;color:#64748b;margin-top:8px}';
+
+    window.plSharePdf = async function (bodyHtml, fileName, title, phone) {
+        var overlay = document.getElementById('pdfGeneratingOverlay');
+        var styleEl = document.createElement('style');
+        styleEl.id = 'plPdfStyle'; styleEl.textContent = PDF_CSS;
+        var holder = document.createElement('div');
+        holder.style.cssText = 'position:fixed;left:-10000px;top:0;width:730px;background:#fff;pointer-events:none';
+        holder.innerHTML = '<div class="pl-pdf" dir="rtl">' + bodyHtml + '</div>';
+        try {
+            if (overlay) overlay.classList.remove('hidden');
+            document.head.appendChild(styleEl);
+            document.body.appendChild(holder);
+            if (document.fonts && document.fonts.ready) await document.fonts.ready;
+            await new Promise(function (r) { setTimeout(r, 150); });
+            var opt = {
+                margin: [10, 8, 10, 8], filename: fileName,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false, width: 730, windowWidth: 730, scrollX: 0, scrollY: 0, x: 0, y: 0 },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                pagebreak: { mode: ['css', 'legacy'], avoid: ['tr'] }
+            };
+            var worker = html2pdf().set(opt).from(holder.firstChild).toPdf().get('pdf').then(function (pdf) {
+                try {
+                    var total = pdf.internal.getNumberOfPages(), pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight();
+                    for (var i = 1; i <= total; i++) { pdf.setPage(i); pdf.setFontSize(9); pdf.setTextColor(100, 116, 139); pdf.text(i + ' / ' + total, pw / 2, ph - 5, { align: 'center' }); }
+                } catch (e) {}
+            });
+            var blob = await worker.outputPdf('blob');
+            if (overlay) overlay.classList.add('hidden');
+            await window.shareOrDownloadPdf(blob, fileName, title, phone);
+        } catch (err) {
+            console.error('Ledger PDF error', err);
+            showToast('تعذر إنشاء ملف الـ PDF، سيتم إرسال الكشف كنص', '⚠️');
+            if (typeof window.__plWhatsappText === 'function') window.__plWhatsappText();
+        } finally {
+            if (overlay) overlay.classList.add('hidden');
+            holder.remove(); styleEl.remove();
+        }
+    };
+
+    window.sendProfessionLedgerWhatsApp = function () {
+        if (typeof html2pdf === 'undefined' || typeof printProfessionLedger !== 'function') { window.__plWhatsappText(); return; }
+        printProfessionLedger('share');
+    };
 })();
 </script>
 </body>
